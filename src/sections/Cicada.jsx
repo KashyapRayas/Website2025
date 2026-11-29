@@ -5,6 +5,8 @@ import { useGSAP } from "@gsap/react";
 import styles from './Cicada.module.css'
 import Digit from "../components/Digit";
 import RevealText from "../components/RevealText.jsx";
+import AnimatedArrow from "../components/AnimatedArrow";
+import { useButtonSounds } from "../hooks/useButtonSounds";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -250,6 +252,8 @@ const Cicada = forwardRef(({}, ref) => {
     const figureRef = useRef(null);
     const [revealed, setRevealed] = useState(false);
     const [nearViewport, setNearViewport] = useState(false);
+    const [chessHovered, setChessHovered] = useState(false);
+    const { playHover, playClick } = useButtonSounds();
 
     // Start fetching the figure svgs a little before they're actually on
     // screen, instead of on initial mount - this section is well below the
@@ -347,15 +351,33 @@ const Cicada = forwardRef(({}, ref) => {
             </div>
           </div>
 
-          <div className={styles.left} ref={figureRef}>
-            <div className={styles.figureWrap}>
-              <ParallaxFigure
-                src="/stare.svg"
-                hoverSrc="/no_stare.svg"
-                revealed={revealed}
-                nearViewport={nearViewport}
-              />
+          <div className={styles.figureColumn}>
+            <div className={styles.left} ref={figureRef}>
+              <div className={styles.figureWrap}>
+                <ParallaxFigure
+                  src="/stare.svg"
+                  hoverSrc="/no_stare.svg"
+                  revealed={revealed}
+                  nearViewport={nearViewport}
+                />
+              </div>
             </div>
+
+            <a
+              href="https://chess.kashyaprayas.com"
+              target="_blank"
+              rel="noopener"
+              className={styles.linkRow}
+              onMouseEnter={() => { setChessHovered(true); playHover(3); }}
+              onMouseLeave={() => setChessHovered(false)}
+              onClick={() => playClick(3)}
+            >
+              <AnimatedArrow isActive={!chessHovered} />
+              <h4>
+                CLICK HERE FOR<span> CHESS NERDS</span>
+              </h4>
+              <AnimatedArrow isActive={chessHovered} />
+            </a>
           </div>
         </div>
 

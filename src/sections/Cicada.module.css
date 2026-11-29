@@ -15,14 +15,21 @@
     max-width: 1400px;
   }
 
-  /* --- RIGHT SIDE (fixed image panel) --- */
+  /* --- RIGHT SIDE (fixed image panel + chess link row) --- */
+  .figureColumn {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    flex: 0 0 636px;
+    align-self: stretch;
+  }
+
   .left {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    flex: 0 0 636px;
-    align-self: stretch;
+    flex: 1 1 auto;
     background-color: var(--off-white);
     box-sizing: border-box;
     padding: 21px;
@@ -62,6 +69,42 @@
 
   .figureSvg [id^="Row "] {
     will-change: transform;
+  }
+
+  /* Mirrors the "VIEW MODIFIER DECK" row in Home.module.css (.fourth .second) */
+  .linkRow {
+    width: 100%;
+    background-color: var(--light-off-teal);
+    padding: 30px;
+    border-radius: 9px;
+    gap: 0;
+    display: flex;
+    box-sizing: border-box;
+    transition: all 0.3s ease-in-out;
+    align-items: flex-start;
+    justify-content: flex-start;
+    text-decoration: none;
+    position: relative;
+  }
+
+  .linkRow h4 {
+    font-size: 24px;
+    text-wrap: wrap;
+    margin: 0;
+    color: var(--off-black);
+    font-weight: 600;
+    padding: 0 14px 0 0;
+    min-width: 0;
+    word-break: break-word;
+  }
+
+  .linkRow h4 span {
+    display: inline;
+    color: var(--dark-green);
+  }
+
+  .linkRow:hover {
+    background-color: var(--off-white);
   }
 
   /* --- LEFT SIDE (text content) --- */
@@ -216,6 +259,11 @@
     .middle {
       flex-direction: column;
       max-width: 500px;
+    }
+
+    .figureColumn {
+      width: 100%;
+      flex: 0 0 auto;
     }
 
     .left {
