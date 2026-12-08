@@ -220,7 +220,9 @@ const About = forwardRef((_, ref) => {
               <br />
               <br />
               Right now, he’s at VigaET as a UI/UX Engineer, leading design & product strategy
-              for a suite of apps made for the film production industry.
+              for a suite of apps made for the film production industry. He also
+              leads design and UX at SavvyWise, an AI research assistant that helps
+              Australian accountants spend less time on tax research.
             </p>
           </div>
 
