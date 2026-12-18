@@ -1,0 +1,196 @@
+/* ─── Chess puzzle variant of the 404 page ─────────────────────────────────────
+   Board styles adapted from chess-openings/src/styles.css, prefixed to stay out of the site's way. */
+
+.e4-db-text {
+  font-size: 13px;
+  font-weight: 600;
+  min-height: 44px;
+}
+
+.e4c-task {
+  font-weight: 600;
+  color: var(--off-black);
+}
+
+/* Buttons follow the site's LinkButton: light teal at rest, white on hover */
+.e4-db.e4-db-text {
+  background-color: var(--light-off-teal);
+  color: var(--dark-green);
+  transition: background-color 0.15s ease-in-out, color 0.15s ease-in-out, transform 0.07s ease;
+}
+.e4-db.e4-db-text:hover {
+  background-color: var(--off-white);
+  color: var(--off-black-06);
+}
+
+/* "Don't play chess?" — its own cell in the left column, under the description */
+.e4c-switch {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 22px 30px;
+  border: none;
+  border-radius: 9px;
+  background-color: var(--light-off-teal);
+  color: var(--dark-green);
+  font-family: "Stara", sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s ease-in-out, color 0.15s ease-in-out, transform 0.07s ease;
+}
+.e4c-switch img { flex: none; transition: transform 0.15s ease; }
+.e4c-switch:hover { background-color: var(--off-white); color: var(--off-black-06); }
+.e4c-switch:hover img { transform: translateX(3px); }
+.e4c-switch:active { transform: scale(0.98); }
+.e4c-switch:focus-visible { outline: 2px solid var(--dark-green); outline-offset: -4px; }
+
+@media screen and (max-height: 780px) {
+  .e4c-switch { padding: 16px 24px; }
+}
+@media screen and (max-width: 1200px) and (orientation: landscape) and (max-height: 500px) {
+  .e4c-switch { padding: 12px 18px; }
+}
+
+/* ─── Board ──────────────────────────────────────────────────────────────────── */
+
+.cb-board {
+  position: relative;
+  flex: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+  border-radius: 6px;
+  font-family: "Stara", sans-serif;
+  isolation: isolate; /* keep piece/mark z-indexes inside the board so the win overlay covers them */
+}
+.cb-board.cb-dragging { cursor: grabbing; }
+.cb-board.cb-locked { cursor: default; }
+
+.cb-squares {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+  border-radius: 6px;
+  overflow: hidden;
+  border: 2.1px solid var(--off-teal);
+  box-sizing: content-box;
+  margin: -2.1px;
+}
+
+.cb-sq { position: relative; }
+.cb-sq::before, .cb-sq::after { content: ''; position: absolute; inset: 0; pointer-events: none; }
+.cb-sq.cb-hl::before { background: rgba(255, 226, 92, 0.62); mix-blend-mode: multiply; }
+.cb-sq.cb-hint::before { background: rgba(78, 223, 136, 0.75); animation: cb-pulse 1.1s ease-in-out infinite; }
+.cb-sq.cb-hover::after { box-shadow: inset 0 0 0 calc(var(--sq) * 0.055) rgba(255, 255, 255, 0.75); }
+
+.cb-dot {
+  position: absolute; width: 33%; height: 33%; left: 33.5%; top: 33.5%;
+  border-radius: 50%; background: rgba(0, 0, 0, 0.14); z-index: 3; pointer-events: none;
+}
+.cb-cap {
+  position: absolute; inset: 0; border-radius: 50%; z-index: 3; pointer-events: none;
+  border: calc(var(--sq) * 0.085) solid rgba(0, 0, 0, 0.14);
+}
+.cb-check {
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at center, rgba(255, 0, 0, 1) 0%, rgba(231, 0, 0, 1) 25%, rgba(169, 0, 0, 0) 89%, rgba(158, 0, 0, 0) 100%);
+}
+.cb-coord {
+  position: absolute; font-weight: 700; font-size: max(9px, calc(var(--sq) * 0.19));
+  line-height: 1; pointer-events: none; z-index: 1;
+}
+.cb-rank { left: 4%; top: 4%; }
+.cb-file { right: 5%; bottom: 3%; }
+
+.cb-pieces { position: absolute; inset: 0; pointer-events: none; }
+.cb-piece {
+  position: absolute; left: 0; top: 0; width: 12.5%; height: 12.5%;
+  background-size: 100% 100%; background-repeat: no-repeat;
+  transition: transform var(--anim) cubic-bezier(0.23, 1, 0.32, 1);
+  will-change: transform; z-index: 2;
+}
+.cb-piece.cb-lifted { opacity: 0; transition: none; }
+.cb-ghost {
+  position: absolute; left: 0; top: 0; width: 12.5%; height: 12.5%; z-index: 40;
+  pointer-events: none; background-size: 100% 100%; will-change: transform;
+}
+@media (pointer: coarse) { .cb-ghost { width: 15%; height: 15%; margin: -1.25% 0 0 -1.25%; } }
+
+.cb-mark {
+  position: absolute; z-index: 8;
+  width: max(18px, calc(var(--sq) * 0.4)); height: max(18px, calc(var(--sq) * 0.4));
+  transform: translate(-68%, -32%);
+  border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); pointer-events: none;
+  animation: cb-pop 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.cb-mark svg { width: 74%; height: 74%; }
+.cb-mark-correct { background: var(--dark-green); }
+.cb-mark-wrong { background: #e0484e; }
+
+/* The left panel is content-sized; the chess copy is shorter than the block copy, so pin it
+   to roughly the width the block variant ends up at (~522px of 1400px) to keep the two consistent. */
+@media screen and (min-width: 1201px) {
+  .e4-root--chess .e4-left {
+    flex: 0 0 37.5%;
+  }
+}
+
+/* Stacked layout: let the frame wrap the board instead of squeezing it into a fixed height */
+@media screen and (max-width: 1200px) {
+  .e4-root--chess .e4-content-block,
+  .e4-root--chess .e4-board-outer {
+    height: auto;
+    min-height: 0;
+  }
+}
+
+/* Stacked: compact the panel so panel + board fit one screen without scrolling.
+   The keyboard bullets mean nothing on a phone, so the controls card goes and
+   Hint / Restart sit side by side in one row. */
+@media screen and (max-width: 1200px) {
+  .e4-root--chess .e4-title-box { padding: 18px 24px; font-size: 20px; }
+  .e4-root--chess .e4-counter { font-size: 18px; }
+  .e4-root--chess .e4-third { padding: 18px 24px; gap: 9px; }
+  .e4-root--chess .e4-third > .e4-label-sm { display: none; }
+  .e4-root--chess .e4c-switch { padding: 14px 24px; }
+  .e4-root--chess .e4-controls-info { display: none; }
+  .e4-root--chess .e4-dpad-wrap { width: 100%; }
+  .e4-root--chess .e4-dpad { flex-direction: row; gap: 1px; }
+  .e4-root--chess .e4-db-text { min-height: 48px; }
+}
+
+/* …except landscape, which is side-by-side again (see Error404.css) */
+@media screen and (max-width: 1200px) and (orientation: landscape) and (max-height: 820px) {
+  .e4-root--chess .e4-content-block,
+  .e4-root--chess .e4-board-outer {
+    height: 100%;
+  }
+  /* side-by-side has room for the keyboard hints again */
+  .e4-root--chess .e4-controls-info { display: flex; }
+  .e4-root--chess .e4-dpad-wrap { width: 50%; }
+  .e4-root--chess .e4-dpad { flex-direction: column; }
+}
+
+@keyframes cb-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+@keyframes cb-pop {
+  from { transform: translate(-68%, -32%) scale(0.3); opacity: 0; }
+  to   { transform: translate(-68%, -32%) scale(1); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cb-piece { transition: none; }
+  .cb-mark { animation: none; }
+  .cb-sq.cb-hint::before { animation: none; }
+}

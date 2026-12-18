@@ -15,6 +15,7 @@
   "dependencies": {
     "@gsap/react": "^2.1.2",
     "baffle": "^0.3.6",
+    "chess.js": "^1.4.0",
     "gh-pages": "^6.3.0",
     "howler": "^2.2.4",
     "html-to-image": "^1.11.13",

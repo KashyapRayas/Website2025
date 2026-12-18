@@ -269,6 +269,8 @@
 .e4-canvas {
   display: block;
   max-width: 100%;
+  max-height: 100%;   /* fit short frames too; object-fit keeps the aspect when height is capped */
+  object-fit: contain;
   height: auto !important;
   margin: 0 auto;
 }
@@ -384,4 +386,128 @@
   .e4-rounder {
     display: none;
   }
+}
+
+/* ─── Height responsiveness ─────────────────────────────────────────────────── */
+/* Breakpoints shared with ChessPuzzle.jsx (STACKED_MQ / LANDSCAPE_MQ) — keep in sync. */
+
+/* Side-by-side: if the left panel is still taller than the window, it scrolls on its own
+   instead of dragging the whole page (and the board frame) with it. */
+@media screen and (min-width: 1201px) {
+  .e4-left {
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  .e4-left::-webkit-scrollbar { display: none; }
+}
+
+/* Short windows: tighten the panel so the controls stay on screen */
+@media screen and (max-height: 780px) {
+  .e4-title-box     { padding: 20px 24px; font-size: 20px; }
+  .e4-counter       { font-size: 18px; }
+  .e4-third         { padding: 20px 24px; gap: 12px; }
+  .e4-metric        { padding: 20px 24px; gap: 10px; }
+  .e4-controls-info { padding: 20px 24px; gap: 10px; }
+}
+
+@media screen and (min-width: 1201px) and (max-height: 780px) {
+  .e4-content-wrapper { padding: 18px; }
+}
+
+/* Very short windows: the metrics are repeated on the win overlay, so drop them */
+@media screen and (max-height: 600px) {
+  .e4-metrics-row { display: none; }
+}
+
+/* Stacked (portrait / narrow): let the page grow and scroll. With a fixed 100dvh box,
+   column-reverse overflowed *upward* past the scroll origin and hid the top of the board. */
+@media screen and (max-width: 1200px) {
+  .e4-root,
+  .e4-section,
+  .e4-middle {
+    height: auto;
+    min-height: 100dvh;
+  }
+
+  /* section has a 1px bottom padding (App.css); without this the page is 1px taller than the
+     screen and wobbles when dragged on a phone */
+  .e4-middle {
+    min-height: calc(100dvh - 1px);
+  }
+
+  /* Keep the whole board visible without scrolling: viewport minus the two 18px paddings + borders */
+  .e4-canvas {
+    max-height: calc(100dvh - 80px);
+  }
+}
+
+/* Stacked: stretch the frame to fill the leftover height so there's no gap above the panel */
+@media screen and (max-width: 1200px) {
+  .e4-right,
+  .e4-content-wrapper {
+    display: flex;
+    flex-direction: column;
+  }
+  .e4-content-wrapper,
+  .e4-content-block,
+  .e4-board-outer {
+    flex: 1;
+  }
+}
+
+/* Landscape below 1200px wide (phones on their side, tablets, small laptops): stacking would
+   push the controls below the fold, so go back to side-by-side with a scrollable panel. */
+@media screen and (max-width: 1200px) and (orientation: landscape) and (max-height: 820px) {
+  .e4-root,
+  .e4-section,
+  .e4-middle {
+    height: 100dvh;
+    min-height: 0;
+  }
+
+  .e4-middle {
+    flex-direction: row;
+    max-width: none;
+  }
+
+  .e4-left {
+    position: relative;
+    flex: 0 0 min(40%, 420px);
+    height: 100%;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  .e4-left::-webkit-scrollbar { display: none; }
+
+  .e4-right {
+    flex: 1;
+    height: 100%;
+    min-width: 0;
+  }
+
+  .e4-content-block {
+    min-height: 0;
+    height: 100%;
+  }
+
+  .e4-canvas {
+    max-height: 100%;
+  }
+
+  /* The stacked rule hides the rounded join under the panel; side-by-side needs it back */
+  .e4-rounder {
+    display: flex;
+  }
+}
+
+/* Phones on their side: squeeze everything */
+@media screen and (max-width: 1200px) and (orientation: landscape) and (max-height: 500px) {
+  .e4-left { flex-basis: min(42%, 360px); }
+  .e4-content-wrapper { padding: 9px; }
+  .e4-content-block   { padding: 9px; }
+  .e4-title-box     { padding: 14px 18px; font-size: 17px; }
+  .e4-counter       { font-size: 15px; }
+  .e4-third         { padding: 14px 18px; gap: 9px; }
+  .e4-third > .e4-label-sm { display: none; }
+  .e4-controls-info { padding: 14px 18px; gap: 9px; }
 }
