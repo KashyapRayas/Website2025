@@ -12,6 +12,7 @@ import GrassOverlay from "../components/GrassOverlay";
 import AnimatedArrow from "../components/AnimatedArrow";
 import { useButtonSounds } from "../hooks/useButtonSounds";
 import { useCardCount } from "../hooks/useCardCount";
+import { getNarratorMessage } from "../data/narratorMessages";
 
 gsap.registerPlugin(CustomEase, ScrollTrigger);
 
@@ -31,64 +32,10 @@ const Home = forwardRef(
 
     const cardWrapperRef = useRef(null);
 
-    const narratorMessage = useMemo(() => {
-
-      const modifierDialogues = [
-        "The deck grows heavier. So does he",
-        "The collection expands. So does his resolve",
-        "He carries more now and carries it well",
-        "He's building a hand he believes in",
-        "The deck grows. So does his discipline",
-        "He's assembling something steady, isn't he",
-        "He keeps forging interesting cards",
-        "The more he unlocks, the more deliberate he becomes",
-        "He unlocked it. Now he has to live up to it",
-        "It suits him, though he doesn't realize why yet",
-        "He reached for a heavier card this time",
-        "He's not afraid of harder cards now",
-        "The collection is gaining structure",
-        "That card will matter later",
-        "He's stacking identity, not just achievement",
-        "The deck is beginning to resemble resolve",
-        "He's assembling something coherent",
-        "He's shaping who he'll be remembered as",
-      ];
-
-      const projectDialogues = [
-        "He builds like he's solving something personal",
-        "Every project leaves a fingerprint",
-        "Work is how he thinks out loud",
-        "Interesting… he handled that differently",
-        "That's growth",
-        "He's asking better questions",
-        "You can feel the evolution, can't you",
-        "You can tell he wrestled with this",
-        "He's designing the way he thinks",
-        "The ambition outpaces the polish",
-        "He sees it. He just hasn't mastered it yet",
-        "He's aware of what's missing",
-        "He's outgrowing his old limits",
-        "He's building taste faster than technique",
-        "He's not satisfied with this. That's a good sign",
-        "The growth is uneven. That's normal",
-        "There's rawness here. That's not weakness",
-        "He's closer to mastery than he was yesterday",
-      ];
-
-    if (returnedFrom === "modifier_deck") {
-        return modifierDialogues[
-        Math.floor(Math.random() * modifierDialogues.length)
-        ];
-    }
-
-    if (returnedFrom === "project") {
-        return projectDialogues[
-        Math.floor(Math.random() * projectDialogues.length)
-        ];
-    }
-
-    return "This is the loud version of him";
-    }, [returnedFrom]);
+    const narratorMessage = useMemo(
+      () => getNarratorMessage(returnedFrom),
+      [returnedFrom]
+    );
 
     useGSAP(() => {
       if (!rectRef.current) return;
