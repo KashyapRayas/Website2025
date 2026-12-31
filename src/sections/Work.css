@@ -30,8 +30,9 @@
 
         .hand {
             position: absolute;
-            top: -40px;
+            top: 0;
             right: 30px;
+            will-change: transform;
         }
 
         .first {
@@ -75,21 +76,14 @@
             background-color: var(--off-white);
         }
 
-        .hand-shadow-wrapper {
-            position: absolute;
-            top: 21px;
-            left: 0px;
-            width: 100%;
-            height: 100%;
-            z-index: 5;
-            overflow: hidden;
-            pointer-events: none;
-        }
-
+        /* Measured from inside the picture's 2.4px border */
         .hand-shadow {
-            position: relative;
-            left: 271px;
-            top: -77px;
+            position: absolute;
+            z-index: 5;
+            left: 247.6px;
+            top: -39.4px;
+            pointer-events: none;
+            will-change: transform;
         }
 
         .work-img-wrapper {

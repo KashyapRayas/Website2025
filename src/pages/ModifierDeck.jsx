@@ -6,6 +6,7 @@ import Footer from "../sections/Footer";
 import { useLenis } from "lenis/react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
+import { addTiltingCard, askForCardTilt } from "../utils/cardTilt";
 import LegoStreakCanvas from "../components/LegoStreakCanvas";
 
 const TOTAL_CARDS = 42;
@@ -74,6 +75,12 @@ const Card = ({ index, isLocked, triggerFlip, cardData, isDesktop, isAnyHovered,
         );
     }
   }, [triggerFlip, isLocked, index]);
+
+  // Phones have no hover, so tilting the phone tilts the cards
+  useEffect(() => {
+    if (!hasFinishedIntro || isDesktop) return;
+    return addTiltingCard(cardRef.current, isLocked ? 180 : 0);
+  }, [hasFinishedIntro, isDesktop, isLocked]);
 
   const handleMouseMove = (e) => {
     if (!hasFinishedIntro || !isDesktop) return;
@@ -297,7 +304,7 @@ const ModifierDeck = ({ handleBack, onBackWithScroll, isIncomingTransition }) =>
                 </div>
                 <div className={styles.contentBlockWrapper}>
                     <div className={styles.contentBlock}>
-                    <div className={styles.cardsGrid}>
+                    <div className={styles.cardsGrid} onClick={isDesktop ? undefined : askForCardTilt}>
                         {[...Array(TOTAL_CARDS)].map((_, i) => (
                         <Card
                           key={i}

@@ -1,5 +1,11 @@
 @import url('https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Lobster&family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Montserrat:wght@400;600;700&family=Oswald:wght@400;600;700&family=Pacifico&family=Roboto+Flex:opsz,wght@8..144,400;8..144,700&display=swap');
 
+.hero {
+    position: relative;
+    width: 576px;
+    height: 511px;
+}
+
 .font-menu {
     z-index: 2;
     position: absolute;
@@ -145,6 +151,27 @@
         overflow: hidden;
         gap: 0px;
 
+        button {
+            position: relative;
+            flex-shrink: 0;
+            width: 100%;
+            border: none;
+            background: none;
+            text-align: left;
+        }
+        button:focus-visible {
+            outline: 1px solid #0C8CE9;
+            outline-offset: -1px;
+        }
+        .font-check {
+            position: absolute;
+            left: 16px;
+            opacity: 0;
+        }
+        button[aria-pressed="true"] .font-check {
+            opacity: 1;
+        }
+
         .font-wrapper {
             display: flex;
             height: 28px;
@@ -154,7 +181,7 @@
             color: #F8F8F8;
             font-size: 15px;
         }
-        .font-wrapper-active {
+        button.font-wrapper-active {
             display: flex;
             height: 28px;
             align-items: center;
@@ -171,40 +198,14 @@
 
 }
 
-.fishing-line {
+/* Lies exactly over the portrait, inside its 3px border */
+.tackle {
     position: absolute;
     z-index: 3;
-    left: 218px;
-    top: 140px;
-    width: max-content;
-    height: 124px;
-    display: flex;
-    flex-direction: column;
-    gap: 0px;
-    align-items: center;
-
-    .line {
-        width: 1.5px;
-        background-color: var(--off-white);
-        height: 100%;
-    }
-
-    .cursor-wrapper {
-        flex-shrink: 0;
-        flex-grow: 0;
-        position: relative;
-        width: 20px;
-        height: 4px;
-
-        svg {
-            position: absolute;
-            transform:  translate(0, -2px);
-            top: 0px;
-            left: 3px;
-        }
-
-    }
-
+    top: 0;
+    left: 204px;
+    overflow: visible;
+    pointer-events: none;
 }
 
 .hero-text {
@@ -273,26 +274,10 @@
     overflow: hidden;
 }
 
-.rectHoverArea {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 165px;
-    z-index: 3;
-    pointer-events: all;
-}
-
 .me {
     position: relative;
     bottom: 0;
     left: 0;
-}
-
-#FishermanGroupWrapper {
-    position: relative;
-    height: 77px;
-    overflow: hidden;
 }
 
 @keyframes midTopBlink {

@@ -1,5 +1,17 @@
 @import url('https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Lobster&family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Montserrat:wght@400;600;700&family=Oswald:wght@400;600;700&family=Pacifico&family=Roboto+Flex:opsz,wght@8..144,400;8..144,700&display=swap');
 
+.hero {
+    position: relative;
+    width: 100%;
+    height: 878px;
+    padding: 30px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    border-radius: 9px;
+}
+
 .font-menu {
     z-index: 2;
     position: relative;
@@ -138,6 +150,27 @@
         overflow: hidden;
         gap: 0px;
 
+        button {
+            position: relative;
+            flex-shrink: 0;
+            width: 100%;
+            border: none;
+            background: none;
+            text-align: left;
+        }
+        button:focus-visible {
+            outline: 1px solid #0C8CE9;
+            outline-offset: -1px;
+        }
+        .font-check {
+            position: absolute;
+            right: 20px; /* the cursor hangs on the left here */
+            opacity: 0;
+        }
+        button[aria-pressed="true"] .font-check {
+            opacity: 1;
+        }
+
         .font-wrapper {
             display: flex;
             height: 28px;
@@ -147,7 +180,7 @@
             color: #F8F8F8;
             font-size: 15px;
         }
-        .font-wrapper-active {
+        button.font-wrapper-active {
             display: flex;
             height: 28px;
             align-items: center;
@@ -164,40 +197,26 @@
 
 }
 
-.fishing-line {
-    position: absolute;
+.portrait {
+    position: relative;
     z-index: 3;
-    left: 54px;
-    top: 220px;
-    width: max-content;
-    height: 380px;
-    display: flex;
-    flex-direction: column;
-    gap: 0px;
-    align-items: center;
+    flex-shrink: 0;
+    width: 287px;
+    height: 321px;
+    border: 3px solid var(--off-teal);
+    box-sizing: border-box;
+    border-radius: 12px;
+    background-color: rgb(0, 99, 82);
+    pointer-events: none;
+}
 
-    .line {
-        width: 1px;
-        background-color: var(--off-white);
-        height: 100%;
-    }
-
-    .cursor-wrapper {
-        flex-shrink: 0;
-        flex-grow: 0;
-        position: relative;
-        width: 20px;
-        height: 4px;
-
-        svg {
-            position: absolute;
-            transform:  translate(0, -2px);
-            top: 0px;
-            left: 3px;
-        }
-
-    }
-
+.tackle {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
 }
 
 .hero-text {
@@ -249,13 +268,12 @@
 }
 
 .me {
-    position: relative;
-    border: 3px solid var(--off-teal);
-    box-sizing: border-box;
-    border-radius: 12px;
-    background-color: rgb(0, 99, 82);
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 9px;
+    pointer-events: auto;
 }
-
 
 @keyframes midTopBlink {
     0%, 100% { opacity: 1; }

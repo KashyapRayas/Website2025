@@ -50,6 +50,13 @@ function playFromPool(pool, index = 1) {
 	sound.play();
 }
 
+// Creating the first sound starts the browser's audio engine, which blocks the page for a moment.
+// Call this early, so it can't happen in the middle of a scroll.
+export function warmSounds() {
+	getHoverPool();
+	getClickPool();
+}
+
 export function useButtonSounds() {
 	const lastHoverTime = useRef(0);
 

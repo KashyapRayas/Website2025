@@ -1,4 +1,4 @@
-import { useRef, forwardRef, useState, useEffect, useMemo } from "react";
+import { useRef, forwardRef, useState, useEffect, useMemo, useCallback } from "react";
 import gsap from "gsap";
 import { CustomEase } from "gsap/CustomEase";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -6,6 +6,8 @@ import styles from "./HomeMobile.module.css";
 import Clock from "../components/Clock";
 import Metric from "../components/metric";
 import HeroMobile from "../components/Hero/HeroMobile";
+import Introduction from "../components/Hero/Introduction";
+import { shouldIntroduce } from "../components/Hero/portrait/usePortrait";
 import AnimatedMan from "../components/AnimatedMan";
 import { useGSAP } from "@gsap/react";
 import GrassOverlay from "../components/GrassOverlay";
@@ -20,7 +22,10 @@ const Home = forwardRef(
   ({ isLoaded, isLoadedforHero, onModifierDeckSelect, returnedFrom }, ref) => {
     const cardCount = useCardCount();
     const rectRef = useRef(null);
-    const heroRef = useRef(null);
+    const introRef = useRef(null);
+    const [introduces] = useState(() => shouldIntroduce(returnedFrom));
+    const [narrates, setNarrates] = useState(!introduces);
+    const handleSilenced = useCallback(() => setNarrates(true), []);
     const parallaxRef = useRef(null);
     const grassTargetRef1 = useRef(null);
     const grassTargetRef2 = useRef(null);
@@ -115,7 +120,7 @@ const Home = forwardRef(
     }, []);
 
     useGSAP(() => {
-        if (!narratorRef.current) return;
+        if (!narratorRef.current || !narrates) return;
 
         const words = narratorRef.current?.querySelectorAll(".narrator-word-mobile");
         gsap.fromTo(words,
@@ -128,11 +133,11 @@ const Home = forwardRef(
                 display: "inline",
                 duration: 0.15,
                 stagger: 0.1,
-                delay: returnedFrom ? 4 : 2,
+                delay: introduces ? 0 : returnedFrom ? 4 : 2,
                 ease: "none",
             });
 
-    }, [returnedFrom]);
+    }, [returnedFrom, narrates, introduces]);
 
     useGSAP(() => {
         if (!cursorRef.current) return;
@@ -160,12 +165,9 @@ const Home = forwardRef(
               <span>,</span> minimalist <span>execution</span>
               <span>.</span>
             </h1>
-                <h2 className={styles.topFirstH2}>
-                    Well hello there! I'm <span>Kashyap Rayas.</span> I architect 0‑1 products
-                    that are intuitive for users and straightforward for developers. I als- <span>[ muted ]</span>
-                </h2>
+                <Introduction ref={introRef} className={styles.topFirstH2} spoken={introduces} onSilenced={handleSilenced} />
                     <div className={styles.botTextH2}>
-                        <h2 className={styles.topFirstH22}>
+                        <h2 className={styles.topFirstH22} style={{ opacity: narrates ? 1 : 0 }}>
                             <span className={styles.narrator}>Narrator:</span>{" "}
                                 <span ref={narratorRef}>
                                 {narratorMessage.split(" ").map((word, i, arr) => (
@@ -206,7 +208,7 @@ const Home = forwardRef(
           </div>
 
           <div className={styles.hero} ref={grassTargetRef3}>
-            <HeroMobile ref={heroRef} isLoaded={isLoadedforHero} />
+            <HeroMobile isLoaded={isLoadedforHero} introduces={introduces} introRef={introRef} />
           </div>
           <GrassOverlay targetRef={grassTargetRef3} />
 

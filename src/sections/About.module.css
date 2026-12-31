@@ -214,6 +214,34 @@
   position: relative;
 }
 
+/* Stays at the top while the section scrolls, like the Works heading */
+.headingWrapper {
+  position: sticky;
+  top: 0;
+  z-index: 99;
+  background-color: var(--off-teal);
+}
+
+/* Keeps the rounded corners of whatever is scrolling underneath */
+.rounder {
+  position: absolute;
+  bottom: -9px;
+  left: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  width: 100%;
+  height: 9px;
+  box-sizing: border-box;
+  border-top: 1px solid var(--off-teal);
+  pointer-events: none;
+}
+
+.rounder svg {
+  width: 9px;
+  height: 9px;
+}
+
 .heading {
   width: 100%;
   display: flex;
@@ -482,6 +510,10 @@
 
 /* --- RESPONSIVE --- */
 @media screen and (max-width: 1200px) {
+  .headingWrapper {
+    top: 59px; /* below the menu bar */
+  }
+
   .middle {
     flex-direction: column;
     align-items: flex-start;

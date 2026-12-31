@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect, useRef } from "react"
 import './App.css'
-import { ReactLenis, useLenis } from 'lenis/react'
+import { gsap } from 'gsap'
+import { ReactLenis } from 'lenis/react'
 
 import Preloader from './components/Preloader/Preloader.jsx'
 import Landing from './pages/Landing.jsx'
@@ -8,6 +9,7 @@ import Project from './pages/Project.jsx'
 import ModifierDeck from './pages/ModifierDeck.jsx'
 import TransitionLoader from './components/TransitionLoader/TransitionLoader.jsx'
 import { useSmoothScrollConfig } from './hooks/useSmoothScrollConfig'
+import { warmSounds } from './hooks/useButtonSounds'
 
 function App() {
   const flag = false
@@ -23,6 +25,16 @@ function App() {
   const [returnedFrom, setReturnedFrom] = useState(null)
   const lenisRef = useRef(null)
   const skipHistoryPush = useRef(false)
+
+  useEffect(warmSounds, []);
+
+  // One clock for smooth scrolling and GSAP, so scroll animations never trail the page by a frame
+  useEffect(() => {
+    const update = (time) => lenisRef.current?.lenis?.raf(time * 1000);
+    gsap.ticker.add(update);
+    gsap.ticker.lagSmoothing(0);
+    return () => gsap.ticker.remove(update);
+  }, []);
 
   useEffect(() => {
     let prevWidth = window.innerWidth;
@@ -173,7 +185,7 @@ function App() {
         ref={lenisRef}
         root
         options={{
-          autoRaf: true,
+          autoRaf: false,
           ...scrollConfig,
         }}
       >

@@ -146,21 +146,19 @@ const GrassOverlay = ({
           componentRef.current.parentElement.getBoundingClientRect();
       }
 
-      if (!parentRect) {
-        setLayout({
-          width: rect.width / scale,
-          height: rect.height / scale,
-          top: (rect.top + window.scrollY) / scale,
-          left: (rect.left + window.scrollX) / scale
-        });
-      } else {
-        setLayout({
-          width: rect.width / scale,
-          height: rect.height / scale,
-          top: (rect.top - parentRect.top) / scale,
-          left: (rect.left - parentRect.left) / scale
-        });
-      }
+      const originTop = parentRect ? parentRect.top : -window.scrollY;
+      const originLeft = parentRect ? parentRect.left : -window.scrollX;
+      const next = {
+        width: rect.width / scale,
+        height: rect.height / scale,
+        top: (rect.top - originTop) / scale,
+        left: (rect.left - originLeft) / scale
+      };
+
+      // Runs on every scroll frame, so only re-render when something really moved
+      setLayout((prev) =>
+        Object.keys(next).every((key) => Math.abs(next[key] - prev[key]) < 0.25) ? prev : next
+      );
 
       setIsReady(true);
     };

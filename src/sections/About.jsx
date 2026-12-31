@@ -168,15 +168,25 @@ const About = forwardRef((_, ref) => {
 
       <div className={styles.middle}>
         <div className={styles.right}>
-          <h2 className={styles.heading} ref={headingRef}>
-            <span className={`${styles.headingBracket}`}>
-              {"<"}
-            </span>
-            ABOUT
-            <span className={`${styles.headingBracket}`}>
-              {"/>"}
-            </span>
-          </h2>
+          <div className={styles.headingWrapper}>
+            <h2 className={styles.heading} ref={headingRef}>
+              <span className={`${styles.headingBracket}`}>
+                {"<"}
+              </span>
+              ABOUT
+              <span className={`${styles.headingBracket}`}>
+                {"/>"}
+              </span>
+            </h2>
+            <div className={styles.rounder} aria-hidden="true">
+              <svg width="9" height="9" viewBox="0 0 9 9" fill="none">
+                <path d="M0 0H9C4.02944 0 0 4.02944 0 9V0Z" fill="var(--off-teal)" />
+              </svg>
+              <svg width="9" height="9" viewBox="0 0 9 9" fill="none">
+                <path d="M9 0H0C4.97056 0 9 4.02944 9 9V0Z" fill="var(--off-teal)" />
+              </svg>
+            </div>
+          </div>
 
           <div className={styles.rightFirst}>
             <div>

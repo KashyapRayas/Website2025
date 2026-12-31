@@ -567,7 +567,6 @@
   aspect-ratio: 41/58;
   perspective: 1000px;
   -webkit-perspective: 1000px;
-  will-change: transform
 }
 
 .homeCard:nth-child(1) {
@@ -619,7 +618,6 @@
   border-radius: 4px;
   overflow: hidden;
   border-radius: 9px;
-  will-change: transform
 }
 
 .homeCardFront {

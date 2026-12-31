@@ -1,5 +1,5 @@
 export const NARRATOR_DIALOGUES = {
-  landing: ["This is the loud version of him"],
+  landing: ["I'll take it from here. He'll thank me later"],
 
   modifier_deck: [
     "The deck grows heavier. So does he",

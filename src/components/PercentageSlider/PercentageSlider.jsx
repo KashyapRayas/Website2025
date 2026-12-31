@@ -1,279 +1,179 @@
-import { useState, useRef, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./PercentageSlider.css";
 import { useButtonSounds } from "../../hooks/useButtonSounds";
+import { askForTilt, tiltNeedsPermission, watchPhoneTilt } from "../../utils/phoneTilt";
 import PlayIcon from "/icons/Play.svg";
 import PauseIcon from "/icons/Pause.svg";
 
-// --- Configuration ---
-const FRAME_COUNT = 25;
-const BASE_PATH = "";
-const FADE_DURATION = 600;
-const AUTOPLAY_DURATION = FADE_DURATION;
+// In the order of /about_imgs/1.webp to 25.webp. Not shown, only read out by screen readers.
+const STYLES = [
+  "Charcoal", "Impasto", "Red chalk", "Marble", "Woodblock",
+  "Stained glass", "Mosaic", "Clay", "Graffiti", "Pastel",
+  "Blueprint", "Anatomy", "Silverpoint", "Old photo", "Pointillism",
+  "Art nouveau", "Linocut", "Engraving", "Fresco", "Tapestry",
+  "Old master", "Colour pencil", "Specimen", "Ink", "Romantic",
+];
+const HOLD_MS = 4600;
+const DRAG_PX = 6; // moving further than this while pressed is a drag, not a click
 
-const currentFrame = (index) =>
-  `${BASE_PATH}/about_imgs/${index + 1}.webp`;
-
-// --- Styles ---
-const containerStyle = {
-  width: "100%",
-  display: "flex",
-  flexDirection: "column",
-  alignItems: "center",
-  gap: "15px",
-};
-
-const squareStyle = {
-  width: "100%",
-  aspectRatio: "1 / 1",
-  backgroundColor: "var(--off-teal)",
-  borderRadius: "6px",
-  overflow: "hidden",
-};
-
-const canvasStyle = {
-  width: "100%",
-  height: "100%",
-  display: "block",
-  boxSizing: "border-box",
-  borderRadius: "6px",
-  border: "2.4px solid var(--off-teal)",
-};
+const prefersCalm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const PercentageSlider = () => {
-  const { playHover: _playHover, playClick: _playClick } = useButtonSounds();
-  const playButtonHover = () => _playHover(3);
-  const playButtonClick = () => _playClick(3);
-  const playSliderStep = () => _playHover(1);
-  const lastPlayedFrameRef = useRef(0);
-  const [frameIndex, setFrameIndex] = useState(0);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [imagesLoaded, setImagesLoaded] = useState(false);
-  const [isInView, setIsInView] = useState(true);
-
-  const containerRef = useRef(null);
+  const { playHover, playClick } = useButtonSounds();
+  const [index, setIndex] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(() => !prefersCalm());
+  const [isLoaded, setIsLoaded] = useState(false);
+  const [loaded, setLoaded] = useState(0); // images so far
+  const [isInView, setIsInView] = useState(false);
+  const [isBuilt, setIsBuilt] = useState(false); // someone has seen it, so the first portrait has been put together
+  const [isMixed, setIsMixed] = useState(false);
+  const [isTiltAllowed, setIsTiltAllowed] = useState(false); // the visitor said yes when asked
+  const hasAskedRef = useRef(false);
   const canvasRef = useRef(null);
-  const imagesRef = useRef([]);
-  const intervalRef = useRef(null);
-  const fadeRafRef = useRef(null);
-  const prevFrameRef = useRef(null);
-  const pendingFrameRef = useRef(null);
+  const pinsRef = useRef(null);
+  const dragRef = useRef({ from: null, moved: false });
+  const originRef = useRef({ x: 0, y: -1 }); // where the next wave starts
 
-  const percentage = (frameIndex / (FRAME_COUNT - 1)) * 100;
-
-  // --- Intersection Observer for visibility ---
   useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        setIsInView(entry.isIntersecting);
-      },
-      { threshold: 0.1 }
-    );
-
-    if (containerRef.current) {
-      observer.observe(containerRef.current);
-    }
-
+    const observer = new IntersectionObserver(([entry]) => setIsInView(entry.isIntersecting), { threshold: 0.15 });
+    observer.observe(canvasRef.current);
     return () => observer.disconnect();
   }, []);
 
-  // --- Pause when out of view ---
   useEffect(() => {
-    if (!isInView && isPlaying) {
-      setIsPlaying(false);
-    }
-  }, [isInView, isPlaying]);
-
-  // --- Preload ---
-  useEffect(() => {
-    let loaded = 0;
-    const imgs = [];
-
-    for (let i = 0; i < FRAME_COUNT; i++) {
-      const img = new Image();
-      img.src = currentFrame(i);
-
-      img.onload = img.onerror = () => {
-        loaded++;
-        if (loaded === FRAME_COUNT) setImagesLoaded(true);
-      };
-
-      imgs.push(img);
-    }
-
-    imagesRef.current = imgs;
-  }, []);
-
-  // --- Draw helper ---
-  const drawCover = (ctx, img) => {
-    const cw = ctx.canvas.width;
-    const ch = ctx.canvas.height;
-    const iw = img.naturalWidth;
-    const ih = img.naturalHeight;
-
-    const scale = Math.max(cw / iw, ch / ih);
-    const w = iw * scale;
-    const h = ih * scale;
-
-    ctx.drawImage(img, (cw - w) / 2, (ch - h) / 2, w, h);
-  };
-
-  // --- Fade: run one fade from current to target; when done, process pending ---
-  const startFade = (targetIndex) => {
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext("2d");
-    const fromIndex = prevFrameRef.current;
-    const img = imagesRef.current[targetIndex];
-    const prevImg = imagesRef.current[fromIndex];
-
-    if (!img || !prevImg || fromIndex === targetIndex) {
-      if (fromIndex === targetIndex && pendingFrameRef.current != null) {
-        const next = pendingFrameRef.current;
-        pendingFrameRef.current = null;
-        startFade(next);
-      }
-      return;
-    }
-
-    const start = performance.now();
-
-    const animate = (now) => {
-      const t = Math.min(
-        (now - start) / (isPlaying ? FADE_DURATION : 1),
-        1
-      );
-
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.globalAlpha = 1 - t;
-      drawCover(ctx, prevImg);
-      ctx.globalAlpha = t;
-      drawCover(ctx, img);
-      ctx.globalAlpha = 1;
-
-      if (t < 1) {
-        fadeRafRef.current = requestAnimationFrame(animate);
+    let cancelled = false;
+    const images = STYLES.map((_, i) => {
+      const image = new Image();
+      image.src = `/about_imgs/${i + 1}.webp`;
+      return image;
+    });
+    Promise.all([import("./portraitPins"), ...images.map((image) => image.decode().then(() => { if (!cancelled) setLoaded((n) => n + 1); }))]).then(async ([{ createPortraitPins }]) => {
+      if (cancelled) return;
+      const pins = await createPortraitPins({ canvas: canvasRef.current, images, calm: prefersCalm(), onMix: setIsMixed });
+      if (cancelled) {
+        pins.destroy();
         return;
       }
-
-      fadeRafRef.current = null;
-      prevFrameRef.current = targetIndex;
-
-      const next = pendingFrameRef.current;
-      pendingFrameRef.current = null;
-      if (next != null) {
-        startFade(next);
-      }
+      pinsRef.current = pins;
+      setIsLoaded(true);
+    }).catch((error) => console.error("Portraits failed to load", error));
+    return () => {
+      cancelled = true;
+      pinsRef.current?.destroy();
+      pinsRef.current = null;
     };
+  }, []);
 
-    fadeRafRef.current = requestAnimationFrame(animate);
-  };
-
-  // --- Fade render ---
-  const renderFrame = (index) => {
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext("2d");
-
-    const img = imagesRef.current[index];
-    if (!img) return;
-
-    if (prevFrameRef.current === null) {
-      canvas.width = img.naturalWidth;
-      canvas.height = img.naturalHeight;
-      drawCover(ctx, img);
-      prevFrameRef.current = index;
-      return;
-    }
-
-    if (index === prevFrameRef.current) {
-      const next = pendingFrameRef.current;
-      if (next != null) {
-        pendingFrameRef.current = null;
-        startFade(next);
-      }
-      return;
-    }
-
-    if (fadeRafRef.current != null) {
-      pendingFrameRef.current = index;
-      return;
-    }
-
-    startFade(index);
-  };
-
-  // --- Render on frame change ---
   useEffect(() => {
-    if (imagesLoaded) renderFrame(frameIndex);
-  }, [frameIndex, imagesLoaded]);
+    if (isLoaded && isInView) setIsBuilt(true);
+  }, [isLoaded, isInView]);
 
-  // --- Autoplay ---
+  // The first portrait is built from the bottom up on an empty baseplate, once someone is there to see it
   useEffect(() => {
-    if (!isPlaying || !imagesLoaded) return;
+    if (!isBuilt) return;
+    pinsRef.current?.show(index, originRef.current);
+    originRef.current = undefined;
+  }, [index, isBuilt]);
 
-    intervalRef.current = setInterval(() => {
-      setFrameIndex((i) => (i + 1) % FRAME_COUNT);
-    }, AUTOPLAY_DURATION);
+  useEffect(() => {
+    if (isLoaded) pinsRef.current?.setActive(isInView);
+  }, [isInView, isLoaded]);
 
-    return () => clearInterval(intervalRef.current);
-  }, [isPlaying, imagesLoaded]);
+  // Phones have no hover, so tilting the phone tilts the card
+  useEffect(() => {
+    if (!isLoaded || !isInView || prefersCalm()) return;
+    return watchPhoneTilt((tilt) => pinsRef.current?.tiltTo(tilt));
+  }, [isLoaded, isInView, isTiltAllowed]);
 
-  const togglePlay = () => { playButtonClick(); setIsPlaying((p) => !p); };
+  useEffect(() => {
+    if (!isPlaying || !isLoaded || !isInView || isMixed) return;
+    const timer = setTimeout(() => setIndex((i) => (i + 1) % STYLES.length), HOLD_MS);
+    return () => clearTimeout(timer);
+  }, [index, isPlaying, isLoaded, isInView, isMixed]);
 
-  const handleSliderChange = (e) => {
-    const percent = Number(e.target.value);
-    const index = Math.round(
-      (percent / 100) * (FRAME_COUNT - 1)
-    );
-
-    if (index !== lastPlayedFrameRef.current) {
-      playSliderStep();
-      lastPlayedFrameRef.current = index;
-    }
-
-    setFrameIndex(index);
+  const scrub = (e) => {
+    const next = Number(e.target.value);
+    if (next !== index) playHover(1);
+    originRef.current = { x: next < index ? 1 : -1, y: 0 };
+    setIndex(next);
     setIsPlaying(false);
   };
 
+  const grab = (e) => {
+    dragRef.current = { from: { x: e.clientX, y: e.clientY }, moved: false };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const move = (e) => {
+    if (e.pointerType !== "touch") pinsRef.current?.tilt(e);
+    const drag = dragRef.current;
+    if (!drag.from) return;
+    if (Math.hypot(e.clientX - drag.from.x, e.clientY - drag.from.y) > DRAG_PX) drag.moved = true;
+    if (drag.moved) pinsRef.current?.brush(e);
+  };
+
+  const release = () => {
+    dragRef.current.from = null;
+    pinsRef.current?.lift();
+  };
+
+  // A click sends the next portrait out from under the cursor
+  const nextFrom = (e) => {
+    if (dragRef.current.moved) return;
+    if (tiltNeedsPermission() && !hasAskedRef.current && !prefersCalm()) {
+      hasAskedRef.current = true;
+      askForTilt().then(setIsTiltAllowed);
+    }
+    playClick(3);
+    originRef.current = pinsRef.current?.locate(e);
+    setIndex((i) => (i + 1) % STYLES.length);
+  };
+
   return (
-    <div ref={containerRef} style={containerStyle}>
-      <div style={squareStyle}>
-        <canvas ref={canvasRef} style={canvasStyle} role="img" aria-label="Photo of Kashyap" />
+    <div className="portrait-player">
+      <div
+        className="portrait-frame"
+        onPointerDown={grab}
+        onPointerMove={move}
+        onPointerUp={release}
+        onPointerCancel={release}
+        onPointerLeave={(e) => { if (e.pointerType !== "touch") pinsRef.current?.rest(); }}
+        onClick={nextFrom}
+      >
+        <canvas
+          ref={canvasRef}
+          className="portrait-canvas"
+          role="img"
+          aria-label={`Portrait of Kashyap, one of ${STYLES.length} in different art styles`}
+        />
+        {!isLoaded && (
+          <div className="portrait-loader" style={{ "--loaded": loaded / STYLES.length }}>
+            <span role="progressbar" aria-label="Loading portraits" aria-valuemax={STYLES.length} aria-valuenow={loaded} />
+          </div>
+        )}
       </div>
 
-      <div
-        style={{
-          display: "flex",
-          borderRadius: "6px",
-          gap: "6px",
-          width: "100%",
-          justifyContent: "center",
-          alignItems: "center",
-          backgroundColor: "var(--dark-green)",
-          padding: "6px 6px",
-          boxSizing: "border-box",
-          border: "2.4px solid var(--off-teal)"
-        }}
-      >
-        <div
+      <div className="portrait-controls">
+        <button
+          type="button"
           id="play-pause-button"
-          role="button"
-          tabIndex={0}
-          aria-label={isPlaying ? "Pause slideshow" : "Play slideshow"}
-          onMouseEnter={playButtonHover}
-          onClick={togglePlay}
-          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); togglePlay(); } }}
+          aria-label={isPlaying ? "Pause portraits" : "Play portraits"}
+          onMouseEnter={() => playHover(3)}
+          onClick={() => { playClick(3); setIsPlaying((p) => !p); }}
         >
-          <img src={isPlaying ? PauseIcon : PlayIcon} alt=""/>
-        </div>
+          <img src={isPlaying ? PauseIcon : PlayIcon} alt="" />
+        </button>
 
         <input
           type="range"
           min="0"
-          max="100"
-          value={percentage}
-          onChange={handleSliderChange}
+          max={STYLES.length - 1}
+          value={index}
+          onChange={scrub}
           className="percentage-slider"
-          style={{ "--value": `${percentage}%` }}
-          aria-label="Browse photos"
+          style={{ "--value": `${(index / (STYLES.length - 1)) * 100}%` }}
+          aria-label="Browse portraits"
+          aria-valuetext={STYLES[index]}
         />
       </div>
     </div>

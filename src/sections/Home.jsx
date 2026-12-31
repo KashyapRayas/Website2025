@@ -20,7 +20,10 @@ import AnimatedArrow from "../components/AnimatedArrow";
 import AnimatedDownwardArrow from "../components/AnimatedDownwardArrow";
 import Metric from "../components/metric";
 import Hero from "../components/Hero/Hero";
+import Introduction from "../components/Hero/Introduction";
+import { shouldIntroduce } from "../components/Hero/portrait/usePortrait";
 import AnimatedMan from "../components/AnimatedMan";
+import Stars from "../components/Stars";
 import GrassOverlay from "../components/GrassOverlay";
 import LegoStreakCanvas from "../components/LegoStreakCanvas";
 import { useCardCount } from "../hooks/useCardCount";
@@ -348,23 +351,6 @@ const HomeCard = memo(
   }
 );
 
-const STAR_COUNT = 7;
-const DEFAULT_COLORS = [
-  "var(--light-off-teal)",
-  "var(--off-teal)",
-  "var(--dark-green)",
-  "var(--off-black)",
-  "var(--dark-green)",
-  "var(--off-teal)",
-  "var(--light-off-teal)",
-];
-const HOVER_COLOR_BANDS = [
-  "var(--off-black)",
-  "var(--dark-green)",
-  "var(--off-teal)",
-  "var(--light-off-teal)",
-];
-
 const Home = forwardRef(
   (
     {
@@ -383,10 +369,13 @@ const Home = forwardRef(
     const [recentSelected, setRecentSelected] = useState(false);
     const [deckHovered, setDeckHovered] = useState(false);
     const [cardsHovered, setCardsHovered] = useState(false);
-    const [starsHover, setStarsHover] = useState({ active: false, x: 0.5 });
 
     const rectRef = useRef(null);
-    const heroRef = useRef(null);
+    const introRef = useRef(null);
+    const chestRef = useRef(null);
+    const [introduces] = useState(() => shouldIntroduce(returnedFrom));
+    const [narrates, setNarrates] = useState(!introduces);
+    const handleSilenced = useCallback(() => setNarrates(true), []);
     const parallaxRef = useRef(null);
     const homeRef = useRef(null);
     const narratorRef = useRef(null);
@@ -658,47 +647,9 @@ const Home = forwardRef(
       setRecentSelected(true);
     }, [handleProjectSelect, firstProject]);
 
-    /* — stars hover handlers (scoped to entire home section) — */
-    const handleStarsMove = useCallback((e) => {
-      const rect = e.currentTarget.getBoundingClientRect();
-      const x = (e.clientX - rect.left) / rect.width;
-      setStarsHover({ active: true, x: Math.max(0, Math.min(1, x)) });
-    }, []);
-
-    const handleStarsLeave = useCallback(() => {
-      setStarsHover({ active: false, x: 0.5 });
-    }, []);
-
-    const getStarStyle = useCallback(
-      (index) => {
-        if (!starsHover.active) {
-          return {
-            color: DEFAULT_COLORS[index],
-            transform: "rotate(0deg)",
-            transition: "color 0.4s ease, transform 0.5s ease",
-          };
-        }
-
-        const starPos = index / (STAR_COUNT - 1);
-        const distance = Math.abs(starPos - starsHover.x) * (STAR_COUNT - 1);
-        const colorIndex = Math.min(
-          Math.floor(distance),
-          HOVER_COLOR_BANDS.length - 1
-        );
-        const rotation = starsHover.x * 360;
-
-        return {
-          color: HOVER_COLOR_BANDS[colorIndex],
-          transform: `rotate(${rotation}deg)`,
-          transition: "color 0.15s ease",
-        };
-      },
-      [starsHover]
-    );
-
     /* — narrator word reveal — */
     useGSAP(() => {
-      if (!narratorRef.current) return;
+      if (!narratorRef.current || !narrates) return;
 
       const words = narratorRef.current?.querySelectorAll(".narrator-word");
       gsap.fromTo(
@@ -716,7 +667,7 @@ const Home = forwardRef(
           ease: "none",
         }
       );
-    }, [returnedFrom, narratorRef.current]);
+    }, [returnedFrom, narratorRef.current, narrates]);
 
     if (!projects) {
       return (
@@ -736,8 +687,6 @@ const Home = forwardRef(
         ref={homeRef}
         className={styles.home}
         aria-label="Home"
-        onMouseMove={handleStarsMove}
-        onMouseLeave={handleStarsLeave}
       >
         <div className={"extremes-wrapper-left"}>
           <div className={"extremes"}></div>
@@ -755,13 +704,9 @@ const Home = forwardRef(
                 <span>,</span> minimalist <span>execution</span>
                 <span>.</span>
               </h1>
-              <h2 className={styles.heroCaption}>
-                Well hello there! I'm <span>Kashyap Rayas.</span> I architect
-                0‑1 products that are intuitive for users and straightforward
-                for developers. I als- <span>[ muted ]</span>
-              </h2>
+              <Introduction ref={introRef} className={styles.heroCaption} spoken={introduces} onSilenced={handleSilenced} />
               <div className={styles.botText}>
-                <h2 className={styles.heroCaption2}>
+                <h2 className={styles.heroCaption2} style={{ opacity: narrates ? 1 : 0 }}>
                   <span className={styles.narrator}>Narrator:</span>{" "}
                   <span ref={narratorRef}>
                     {narratorMessage.split(" ").map((word, i, arr) => (
@@ -981,7 +926,12 @@ const Home = forwardRef(
                     fill="var(--off-teal)"
                   />
                 </svg>
-                <Hero ref={heroRef} isLoaded={isLoadedforHero} />
+                <Hero
+                  isLoaded={isLoadedforHero}
+                  introduces={introduces}
+                  introRef={introRef}
+                  chestRef={chestRef}
+                />
               </div>
               <div className={styles.cell}></div>
             </div>
@@ -1009,29 +959,32 @@ const Home = forwardRef(
                     fill="none"
                     xmlns="http://www.w3.org/2000/svg"
                   >
-                    <path
-                      d="M23.5 1C13 23 1.4 138.755 1 161.866"
-                      stroke="var(--off-white)"
-                      strokeWidth="1.8"
-                    />
-                    <circle
-                      cx="34"
-                      cy="19"
-                      r="6"
-                      fill="var(--dark-green)"
-                    />
-                    <circle
-                      cx="27"
-                      cy="73"
-                      r="6"
-                      fill="var(--dark-green)"
-                    />
-                    <circle
-                      cx="22"
-                      cy="125.866"
-                      r="6"
-                      fill="var(--dark-green)"
-                    />
+                    {/* Rises as the portrait breathes; the parallax moves the whole drawing */}
+                    <g ref={chestRef}>
+                      <path
+                        d="M23.5 1C13 23 1.4 138.755 1 161.866"
+                        stroke="var(--off-white)"
+                        strokeWidth="1.8"
+                      />
+                      <circle
+                        cx="34"
+                        cy="19"
+                        r="6"
+                        fill="var(--dark-green)"
+                      />
+                      <circle
+                        cx="27"
+                        cy="73"
+                        r="6"
+                        fill="var(--dark-green)"
+                      />
+                      <circle
+                        cx="22"
+                        cy="125.866"
+                        r="6"
+                        fill="var(--dark-green)"
+                      />
+                    </g>
                   </svg>
                 </div>
               </div>
@@ -1071,24 +1024,7 @@ const Home = forwardRef(
                 design, nurturing his dream of becoming a leading design
                 engineer. He is shy and known to daydream from time to time.
               </h3>
-              <div className={styles.stars}>
-                {Array.from({ length: STAR_COUNT }, (_, i) => (
-                  <svg
-                    key={i}
-                    width="9"
-                    height="10"
-                    viewBox="0 0 9 10"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                    style={getStarStyle(i)}
-                  >
-                    <path
-                      d="M3.70596 1.00568C4.02063 0.331439 4.97937 0.33144 5.29404 1.00568L6.17762 2.89892C6.26466 3.08542 6.41458 3.23534 6.60108 3.32238L8.49432 4.20596C9.16856 4.52063 9.16856 5.47937 8.49432 5.79404L6.60108 6.67762C6.41458 6.76466 6.26466 6.91458 6.17762 7.10108L5.29404 8.99432C4.97937 9.66856 4.02063 9.66856 3.70595 8.99432L2.82238 7.10108C2.73534 6.91458 2.58542 6.76466 2.39892 6.67762L0.505681 5.79404C-0.168561 5.47937 -0.16856 4.52063 0.505682 4.20595L2.39892 3.32238C2.58542 3.23534 2.73534 3.08542 2.82238 2.89892L3.70596 1.00568Z"
-                      fill="currentColor"
-                    />
-                  </svg>
-                ))}
-              </div>
+              <Stars sectionRef={homeRef} />
             </div>
 
             <div className={styles.fourth}>
