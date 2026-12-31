@@ -12,6 +12,7 @@
     display: flex;
     gap: 1px;
     width: 100%;
+    min-width: 0;
     max-width: 1400px;
   }
 
@@ -115,6 +116,7 @@
     gap: 1px;
     align-self: stretch;
     position: relative;
+    min-width: 0;
   }
 
   .statement {
@@ -194,8 +196,10 @@
     display: block;
     height: auto;
     width: 180px;
-    flex: 0 0 auto;
-    align-self: flex-start;
+    flex: 0 1 auto;
+    min-width: 0; /* gives way in narrow windows, so the page never scrolls sideways */
+    align-self: stretch;
+    object-fit: cover;
     border-radius: 9px;
   }
 

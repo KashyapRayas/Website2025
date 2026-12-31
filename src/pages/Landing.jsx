@@ -118,7 +118,7 @@ const Landing = ({isLoaded, onProjectSelect, isIncomingTransition, onModifierDec
                 <HomeComponent linkHovered={linkHovered} isLoaded={isPreloaderDone} isLoadedforHero={!isIncomingTransition && isPreloaderDone} handleProjectSelect={onProjectSelect} ref={homeRef} onModifierDeckSelect={onModifierDeckSelect} returnedFrom={returnedFrom}/>
                 <Work ref={workRef} handleProjectSelect={onProjectSelect}/>
                 <Cicada ref={cicadaRef}></Cicada>
-                <About ref={aboutRef} />
+                <About ref={aboutRef} isReady={!isIncomingTransition && isPreloaderDone} />
                 <Contact ref={contactRef} />
             </main>
             <Footer lenis={lenis} isMobile={isMobile}/>

@@ -434,7 +434,7 @@ const Home = forwardRef(
             >
               <AnimatedArrow isActive={!deckHovered} />
               <h4>
-                VIEW <span>MOD DECK</span>
+                VIEW <span>MODIFIER DECK</span>
               </h4>
               <AnimatedArrow isActive={deckHovered} />
             </a>

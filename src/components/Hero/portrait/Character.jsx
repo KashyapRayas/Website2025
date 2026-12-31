@@ -119,19 +119,22 @@ export default function Character({ svgRef, className, viewBox = '0 0 375 480', 
                   <ellipse key={i} data-part={`ripple${i}`} cx="170" cy="102.5" stroke={WHITE} opacity="0" />
                 ))}
               </g>
-              <g clipPath="url(#portrait-waterline)">
-                <g data-part="boat">
-                  <path d={ART.hull} fill={BLACK} />
-                  <path d={ART.boat} fill={WHITE} />
+              {/* Carried around the lake while he is dizzy, waterline and all */}
+              <g data-part="drift">
+                <g clipPath="url(#portrait-waterline)">
+                  <g data-part="boat">
+                    <path d={ART.hull} fill={BLACK} />
+                    <path d={ART.boat} fill={WHITE} />
+                  </g>
                 </g>
-              </g>
-              <g clipPath="url(#portrait-hull)">
-                <path d={`M212 102.5${WATERLINE}`} stroke={WHITE} strokeWidth="1.2" opacity="0.85" />
-              </g>
-              <g data-part="angler">
-                <path d={ART.rod} fill={WHITE} />
-                <path d={ART.fishermanBody} fill={BLACK} />
-                <path d={ART.fishermanHead} fill={BLACK} />
+                <g clipPath="url(#portrait-hull)">
+                  <path d={`M212 102.5${WATERLINE}`} stroke={WHITE} strokeWidth="1.2" opacity="0.85" />
+                </g>
+                <g data-part="angler">
+                  <path d={ART.rod} fill={WHITE} />
+                  <path d={ART.fishermanBody} fill={BLACK} />
+                  <path d={ART.fishermanHead} fill={BLACK} />
+                </g>
               </g>
             </g>
           </g>

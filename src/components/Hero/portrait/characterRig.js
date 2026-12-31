@@ -12,6 +12,15 @@ const AWKWARD_S = 1.8; // looks away
 const PATIENCE_S = [3.2, 2.6, 2]; // how long he puts up with it
 const STRAIN_S = [1.6, 2.2, 2.8]; // how long he pulls
 const TUG_S = 0.42;
+// Shaking the phone storms the lake, which is his mind. Forces are in m/s².
+const HARD = 9; // anything gentler is just someone holding a phone
+const FLING = 14; // hard enough for the little man to lose his font
+const DIZZY_FROM = 0.3; // how shaken he has to be, 0 to 1, before he gets dizzy
+const DIZZY_S = 5; // how long the worst of it lasts
+const NOD_S = 5; // from the first heavy blink to asleep
+const WAIT_S = 7; // how long he looks after someone who has left
+const JAW_Y = 395; // his head tips from here
+const COLLAR_Y = 484;
 const LEAD_S = 0.18; // the little man decides, then the face follows
 
 // The live hero uses these as they are.
@@ -45,6 +54,15 @@ export const DEFAULTS = {
   voiceCuteness: 0.6, // smaller mouth, and a chirp into each important note
   voiceWobble: 0.3, // tiny drifts in pitch, as a real voice has
   waves: true,
+  shake: true,
+  shakeStrength: 1,
+  dizziness: 1,
+  keepLevel: 1, // how much the boat stays level when the phone tilts
+  circling: true, // circling him with the cursor makes him dizzy
+  circles: 3,
+  leaving: true, // notices the cursor heading for the tabs
+  sleeping: true, // nods off when left alone
+  sleepAfter: 60,
 };
 
 // The rod tip at rest, in the portrait's coordinates
@@ -54,7 +72,7 @@ const CURSOR_MIDDLE = 5; // the cursor's middle hangs this far below the end of 
 
 // Eye contact. His face is drawn turned to the left, so his eyes sit a little to the right to meet yours.
 const VIEWER = { eyeX: 0.25, eyeY: -0.1, yaw: 0.35 };
-const QUIET_MOODS = ['peeking', 'following the line', 'scrolling']; // changes he makes without a cast
+const QUIET_MOODS = ['peeking', 'following the line', 'scrolling', 'holding on', 'dizzy', 'dozing off', 'asleep']; // changes he makes without a cast
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const ease = (from, to, rate, dt) => from + (to - from) * (1 - Math.exp(-rate * dt));
@@ -74,6 +92,12 @@ const turnAbout = ({ x, y }, degrees, cx, cy) => {
   const a = (degrees * Math.PI) / 180;
   const [dx, dy] = [x - cx, y - cy];
   return { x: cx + dx * Math.cos(a) - dy * Math.sin(a), y: cy + dx * Math.sin(a) + dy * Math.cos(a) };
+};
+
+// Moves freely up to `free`, then meets more and more resistance and never passes `most`
+const resist = (x, free, most) => {
+  const over = Math.abs(x) - free;
+  return over <= 0 ? x : Math.sign(x) * (free + (most - free) * Math.tanh(over / (most - free)));
 };
 
 const spring = (stiffness, damping) => {
@@ -112,7 +136,9 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
   const rock = spring(60, 3.2); // underdamped, so the boat keeps rocking for a moment
   const flick = spring(120, 9);
   const heave = spring(14, 2.2); // how deep the boat sits; positive is sunk
-  const ripples = [0, 1, 2, 3, 4].map(() => ({ age: Infinity, strength: 0 }));
+  const sway = spring(90, 6); // his head on his neck when shaken, in degrees
+  const hop = spring(160, 10);
+  const ripples = [0, 1, 2, 3, 4].map(() => ({ age: Infinity, strength: 0, x: 0, y: 0 }));
 
   const reel = spring(55, 14); // how far down the line is let out
   const hook = spring(26, 3.4); // underdamped, so the cursor swings under the rod tip
@@ -134,6 +160,7 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
   let reaction = null; // a short look on his face: { until, mood, pose }
   let scrolling = false;
   let visible = true;
+  let resting = false; // holds still while the page is being revealed, which needs every frame it can get
 
   let now = 0;
   let last = null;
@@ -154,6 +181,24 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
   let shyFor = 0;
   let side = 1;
   let lastMove = 0;
+  let shaken = 0; // builds up while the phone is shaken, 0 to 1
+  let shakenUntil = -1;
+  let nextFling = 0;
+  let dizzy = 0; // 1 is the worst, and it wears off to 0
+  let whirl = 0; // the angle everything circles at while he is dizzy
+  const drift = { x: 0, y: 0 }; // where the boat has been carried to on the lake
+  const tilt = { x: 0, y: 0 }; // how the phone is held
+  let level = 0;
+  let turns = 0; // how many times the cursor has gone round him; clockwise is positive, and it fades
+  let bearing = null;
+  let spinWay = 1;
+  let leftAt = null; // when the cursor went off to the tabs
+  let leftX = 0;
+  let backAt = Infinity; // only for previewing on /lab
+  let drowsyFrom = null;
+  let wakeable = 0; // the lab's button would wake him straight away otherwise
+  let slump = 0;
+  let lastTilt = -10;
   let blinkStart = -1;
   let nextBlink = 2;
   let breath = 0;
@@ -164,6 +209,7 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
     const oldest = ripples.reduce((a, b) => (a.age > b.age ? a : b));
     oldest.age = 0;
     oldest.strength = strength;
+    Object.assign(oldest, drift);
   };
 
   // The boat rides a slow uneven swell. It moves the most water as it passes its resting depth, so rings start there.
@@ -189,7 +235,10 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
   };
 
   const argue = (event) => onArgue?.({ event, locked, round, settled });
-  const react = (seconds, name, look) => { reaction = { until: now + seconds, mood: name, pose: look }; };
+  // next: another reaction to follow with, as the same list of arguments
+  const react = (seconds, name, look, next) => { reaction = { until: now + seconds, mood: name, pose: look, next }; };
+  // Caught caring. He finds something else to look at.
+  const ACT_CASUAL = [1.7, 'acting casual', { eyeX: -0.9, eyeY: 0.5, yaw: -0.5, pitch: 0.15, lid: 0.22, brow: 0.3 }];
 
   // Returns how far the line is pulled off its row while he strains
   const fightForFont = (p) => {
@@ -257,7 +306,7 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
 
   const drawTackle = (p, calm, dt, tip) => {
     if (calm) hook.x = tip.x;
-    else hook.step(tip.x, dt);
+    else hook.step(tip.x + level * 9, dt); // it hangs straight down in the real world
     const lag = (hook.x - tip.x) * p.swing;
     const x = tip.x + lag;
     // The cursor rises and falls with the rod, but never far enough to leave its row
@@ -284,7 +333,7 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
 
   // Where the pointer is relative to his face, and whether it is on it
   const readPointer = () => {
-    if (!pointer.known) return { x: 0, y: 0, onFace: false };
+    if (!pointer.known) return { x: 0, y: 0, onFace: false, dx: 0, dy: 0 };
     const box = svg.getBoundingClientRect();
     const view = svg.viewBox.baseVal;
     const scale = box.width / view.width;
@@ -295,6 +344,7 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
       y: Math.tanh(dy / 320),
       onFace: (dx / 110) ** 2 + (dy / 135) ** 2 < 1,
       dx,
+      dy,
     };
   };
 
@@ -338,14 +388,40 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
       lastMove = now;
     }
 
-    if (reaction && now < reaction.until) return [reaction.mood, { ...rest, ...reaction.pose }];
+    if (reaction && now >= reaction.until) {
+      const { next } = reaction;
+      reaction = null;
+      if (next) react(...next);
+    }
+    if (reaction) return [reaction.mood, { ...rest, ...reaction.pose }];
+
+    if (now < shakenUntil) return ['holding on', { ...rest, eyeY: 0.3, lid: 0.7, brow: -0.6, worry: 1, mouth: 0.25 }];
+    if (dizzy > 0) {
+      const k = dizzy * p.dizziness;
+      return ['dizzy', { ...rest, yaw: 0.7 * Math.cos(whirl * 0.5) * k, pitch: 0.4 * Math.sin(whirl * 0.5) * k, lid: 0.25 + 0.12 * Math.sin(whirl * 0.7), worry: 0.8, mouth: 0.2 * k }];
+    }
 
     if (scrolling) return ['scrolling', { ...rest, eyeX: -1, eyeY: 0.3, yaw: -0.4 }];
+
+    if (leftAt !== null && now - leftAt < WAIT_S) {
+      // A glance up after them, then he keeps checking
+      const search = 0.35 * Math.sin((now - leftAt) * 1.3);
+      return ['watching you leave', { ...rest, eyeX: clamp(leftX + search, -1, 1), eyeY: -1, yaw: leftX * 0.7, pitch: -0.8, brow: 0.7, worry: 0.8 }];
+    }
+
+    if (drowsyFrom !== null) {
+      const t = now - drowsyFrom;
+      if (t > NOD_S) return ['asleep', { ...rest, eyeY: 0.8, yaw: -0.15, pitch: 1.25, lid: 1, mouth: 0.12 }];
+      // His head sinks, he catches it, and it sinks again
+      const nod = (t % (NOD_S / 2)) / (NOD_S / 2);
+      const sunk = nod < 0.85 ? nod ** 2 : 0.1;
+      return ['dozing off', { ...rest, eyeY: 0.5, pitch: 1.2 * sunk, lid: clamp(0.35 + 0.6 * sunk, 0, 0.95), worry: 0.3 }];
+    }
 
     hoverFor = p.shy && look.onFace ? hoverFor + dt : 0;
     if (hoverFor > 0.2) shyUntil = Math.max(shyUntil, now + 0.7);
     if (now < shyUntil) {
-      if (shyFor === 0 && look.dx !== undefined) side = look.dx > 0 ? -1 : 1;
+      if (shyFor === 0 && look.dx) side = look.dx > 0 ? -1 : 1;
       shyFor += dt;
       const s = p.shyness;
       const away = { ...rest, eyeX: side, eyeY: 0.6, yaw: side * s, pitch: 0.7 * s, lid: 0.4 * Math.min(s, 1), worry: s };
@@ -354,6 +430,11 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
       return peeking ? ['peeking', { ...away, eyeX: look.x, eyeY: look.y, lid: 0 }] : ['shy', away];
     }
     shyFor = 0;
+
+    // On a phone he keeps eye contact as it tilts
+    if (p.follow && now - lastTilt < 1.5) {
+      return ['watching', { ...rest, eyeX: VIEWER.eyeX - tilt.x, eyeY: VIEWER.eyeY - tilt.y, yaw: VIEWER.yaw - tilt.x, pitch: -tilt.y * 0.7 }];
+    }
 
     // Left alone, he drifts off for a while, comes back to the line, then drifts off again
     const idle = (now - lastMove) % (p.daydreamAfter + DAYDREAM_S);
@@ -379,6 +460,77 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
     blinkStart = -1;
     nextBlink = now + (Math.random() < 0.25 ? 0.15 : 2 + Math.random() * 3);
     return 0;
+  };
+
+  // Following a cursor round and round makes anyone dizzy
+  const countTurns = (p, look, dt) => {
+    const far = Math.hypot(look.dx, look.dy);
+    if (!p.circling || !pointer.known || far < 45 || dizzy > 0 || introStart !== null) {
+      bearing = null;
+      turns = 0;
+      return;
+    }
+    const at = Math.atan2(look.dy, look.dx);
+    if (bearing !== null) {
+      const step = Math.atan2(Math.sin(at - bearing), Math.cos(at - bearing));
+      turns = (turns + step / (Math.PI * 2)) * Math.exp(-0.22 * dt);
+    }
+    bearing = at;
+    if (Math.abs(turns) < p.circles * 0.75) return; // some has faded by the time he has been round that often
+    spinWay = Math.sign(turns);
+    dizzy = 0.85;
+    turns = 0;
+  };
+
+  const fallAsleep = (p, dt) => {
+    const isTired = p.sleeping && introStart === null && dizzy === 0 && leftAt === null && now - lastMove > p.sleepAfter;
+    if (isTired && drowsyFrom === null) drowsyFrom = now;
+    if (!isTired && drowsyFrom !== null) {
+      if (now - drowsyFrom > NOD_S) {
+        // Jolts awake, then acts as if he never slept
+        flick.v += 26;
+        heave.v += 9 * p.rock;
+        rock.v += 14 * p.rock;
+        react(0.75, 'startled', { eyeX: VIEWER.eyeX, eyeY: VIEWER.eyeY, yaw: VIEWER.yaw, pitch: -0.7, brow: 1.3 }, ACT_CASUAL);
+      }
+      drowsyFrom = null;
+    }
+    const isAsleep = drowsyFrom !== null && now - drowsyFrom > NOD_S;
+    slump = ease(slump, isAsleep ? 1 : 0, isAsleep ? 1.5 : 12, dt);
+    if (drowsyFrom !== null) { // the little man rests too
+      nextCast = now + 1;
+      waitFrom = now;
+    }
+  };
+
+  // Once the shaking stops, whatever built up turns into dizziness and wears off
+  const getDizzy = (p, dt) => {
+    if (now >= shakenUntil) {
+      if (shakenUntil > 0 && shaken > DIZZY_FROM) {
+        dizzy = Math.max(dizzy, 0.45 + 0.55 * shaken);
+        spinWay = 1;
+      }
+      if (shakenUntil > 0) shaken = 0;
+      shakenUntil = -1;
+      shaken = Math.max(0, shaken - dt * 0.15); // a single knock is soon forgotten
+    }
+    if (dizzy > 0 && now >= shakenUntil) {
+      dizzy -= dt / DIZZY_S;
+      if (dizzy < 0.08) {
+        dizzy = 0;
+        blinkStart = now;
+        lastMove = now + 2;
+        react(2, 'unimpressed', { ...VIEWER, lid: 0.38, brow: -0.8 });
+      }
+    }
+    whirl = dizzy > 0 ? whirl + spinWay * dt * (2.5 + 4.5 * dizzy) : 0;
+    // The boat goes round the lake, and is let go as he recovers
+    const k = clamp(dizzy * p.dizziness, 0, 1);
+    drift.x = ease(drift.x, 23 * (1 - Math.cos(whirl)) * k, 6, dt);
+    drift.y = ease(drift.y, 3.2 * Math.sin(whirl) * k, 6, dt);
+    if (dizzy > 0 && Math.min(...ripples.map((ring) => ring.age)) > 0.45) ripple(0.3 + 0.6 * dizzy);
+    level = ease(level, tilt.x * p.keepLevel, 6, dt);
+    return k;
   };
 
   const drawMouth = (open) => {
@@ -421,7 +573,7 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
 
   const tick = (ms) => {
     // The intro keeps going off screen, because the words beside him depend on it
-    if (!visible && introStart === null) {
+    if (resting ? drawn.head : !visible && introStart === null) {
       frame = 0;
       last = null;
       return;
@@ -434,6 +586,12 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
     const p = getParams();
     const calm = reduced.matches;
     const look = readPointer();
+    if (!calm) {
+      if (now > backAt) comeBack();
+      countTurns(p, look, dt);
+      fallAsleep(p, dt);
+    }
+    const spin = getDizzy(p, dt);
     const [nextMood, wanted] = chooseTarget(p, look, dt);
     if (nextMood !== mood) {
       // People blink as their attention shifts
@@ -463,10 +621,13 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
     yaw.step(target.yaw * turn, dt, p.headSpeed);
     pitch.step(target.pitch * turn, dt, p.headSpeed);
 
-    breath += (dt * Math.PI * 2 * (mood === 'daydreaming' ? 0.7 : 1)) / p.breathPace;
-    const inhale = p.breathe && !calm ? (0.5 - 0.5 * Math.cos(breath)) * p.breathDepth : 0;
+    breath += (dt * Math.PI * 2 * (mood === 'asleep' ? 0.6 : mood === 'daydreaming' ? 0.7 : 1)) / p.breathPace;
+    const inhale = p.breathe && !calm ? (0.5 - 0.5 * Math.cos(breath)) * p.breathDepth * (1 + 0.5 * slump) : 0;
 
-    const roll = yaw.x * 1.6;
+    sway.step(calm ? 0 : 5 * Math.sin(whirl * 0.5) * spin, dt);
+    hop.step(0, dt);
+    const facing = resist(yaw.x, 1.1, 1.5); // a shake can throw him further than his neck allows
+    const roll = resist(facing * 1.6 + sway.x, 3, 6);
     rock.step(calm ? 0 : clamp(-yaw.v * 0.5, -3, 3) * p.rock, dt);
     flick.step(0, dt);
     lean = ease(lean, calm ? 0 : clamp(wanted.yaw, -1, 1), 12, dt);
@@ -477,18 +638,21 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
 
     // Body grows from the bottom edge, so no gap opens under the shoulders
     move('body', `translate(0 484) scale(1 ${1 + inhale * 0.008}) translate(0 -484)`);
-    move('neck', `translate(${yaw.x * 2.2} 0)`);
     chest?.setAttribute('transform', `translate(0 ${-inhale * 1.6})`);
 
-    const hx = yaw.x * 6;
-    const hy = pitch.x * 4 - inhale * 1.1;
-    move('head', `translate(${hx} ${hy}) rotate(${roll} 215 395)`);
+    const hx = facing * 6;
+    // The neck stays put at the collar and bends, so its top is always under the jaw
+    const base = facing * 2.2;
+    const bend = (hx - base) / (COLLAR_Y - JAW_Y);
+    move('neck', `matrix(1 0 ${-bend} 1 ${base + bend * COLLAR_Y} 0)`);
+    const hy = pitch.x * 4 - inhale * 1.1 + clamp(hop.x, -6, 6);
+    move('head', `translate(${hx} ${hy}) rotate(${roll} 215 ${JAW_Y})`);
 
     // The features slide over the skull as one mask, and widen as they turn to face us
-    const mask = `translate(${yaw.x * 2.2 * p.depth} ${pitch.x * 1.6 * p.depth}) translate(165 0) scale(${1 + yaw.x * 0.015 * p.depth} 1) translate(-165 0)`;
+    const mask = `translate(${facing * 2.2 * p.depth} ${pitch.x * 1.6 * p.depth}) translate(165 0) scale(${1 + facing * 0.015 * p.depth} 1) translate(-165 0)`;
     move('features', mask);
     move('brows', mask);
-    const hairX = yaw.x * 0.8 * p.depth;
+    const hairX = facing * 0.8 * p.depth;
     const hairY = pitch.x * 0.5 * p.depth;
     const hair = `translate(${hairX} ${hairY})`;
     move('hair', hair);
@@ -503,9 +667,16 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
     move('leftCrease', `translate(0 246.5) scale(1 ${1 - tail / 33}) translate(0 -246.5)`);
 
     // Less room below the iris than above it
-    const irisY = pose.eyeX + pose.eyeY * (pose.eyeY > 0 ? 1.5 : 3) * p.eyeRange;
-    move('leftIris', `translate(${pose.eyeX * (pose.eyeX > 0 ? 3 : 4) * p.eyeRange} ${irisY})`);
-    move('rightIris', `translate(${pose.eyeX * 4.5 * p.eyeRange} ${irisY})`);
+    // Dizzy eyes roll in circles, and not quite together
+    const iris = (lag) => {
+      const x = clamp(pose.eyeX + Math.cos(whirl - lag) * spin, -1, 1);
+      const y = clamp(pose.eyeY + Math.sin(whirl - lag) * spin, -1, 1);
+      return [x, x + y * (y > 0 ? 1.5 : 3) * p.eyeRange];
+    };
+    const [leftX, leftY] = iris(0);
+    const [rightX, rightY] = iris(spin * 0.9);
+    move('leftIris', `translate(${leftX * (leftX > 0 ? 3 : 4) * p.eyeRange} ${leftY})`);
+    move('rightIris', `translate(${rightX * 4.5 * p.eyeRange} ${rightY})`);
     // Moods only lower the upper lids; a blink moves both
     const blink = blinkAmount(p);
     const upper = Math.max(blink, pose.lid);
@@ -514,19 +685,23 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
     drawMouth(pose.mouth < 0.01 ? 0 : pose.mouth);
     drawVoice(dt);
 
-    const sway = calm ? 0 : Math.sin(now * 1.1) * 0.8 * p.rock;
+    const swell = calm ? 0 : Math.sin(now * 1.1) * 0.8 * p.rock;
     const depth = calm ? 0 : clamp(heave.x, -2.2, 3.2);
-    const tilt = rock.x * 0.6 + sway;
-    const float = `translate(0 ${depth}) rotate(${tilt} 170 102.5)`;
+    // Water stays level however the phone is held
+    const heel = clamp(rock.x * 0.6 + swell - level * 6, -14, 14);
+    const float = `translate(0 ${depth}) rotate(${heel} 170 102.5)`;
     const hull = `${float} rotate(2) translate(0 -5)`;
-    const cast = lean * 1.2 + clamp(flick.x, -3, 3);
+    const cast = lean * 1.2 + clamp(flick.x, -3, 3) + 5 * Math.sin(whirl * 0.8) * spin - 7 * slump; // the rod droops as he sleeps
     move('lake', hair);
-    ['boat', 'hullUnder', 'hullClip'].forEach((name) => move(name, hull));
+    const carried = `translate(${drift.x.toFixed(2)} ${drift.y.toFixed(2)})`;
+    move('drift', carried);
+    ['boat', 'hullClip'].forEach((name) => move(name, hull));
+    move('hullUnder', `${carried} ${hull}`);
     move('angler', `${float} rotate(${cast} 177 102)`);
     // The rod tip, carried through the same moves as the drawing. Asking the browser would force a layout.
     let tip = turnAbout(TIP, cast, 177, 102);
-    tip = turnAbout(tip, tilt, 170, 102.5);
-    tip = turnAbout({ x: tip.x + hairX, y: tip.y + hairY + depth }, roll, 215, 395);
+    tip = turnAbout(tip, heel, 170, 102.5);
+    tip = turnAbout({ x: tip.x + hairX + drift.x, y: tip.y + hairY + depth + drift.y }, roll, 215, JAW_Y);
     drawTackle(p, calm, dt, { x: tip.x + hx, y: tip.y + hy + Number(gsap.getProperty(part.parallax, 'y')) });
 
     // Rings leave the hull at one speed; stronger ones last longer and so reach further
@@ -538,6 +713,8 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
       el.setAttribute('opacity', visible ? Math.min(r.age / 0.2, 1) * (1 - t) * (0.5 + 0.5 * r.strength) : 0);
       if (!visible) return;
       const radius = 24 + r.age * 42;
+      el.setAttribute('cx', 170 + r.x);
+      el.setAttribute('cy', 102.5 + r.y);
       el.setAttribute('rx', radius);
       el.setAttribute('ry', radius * 0.114);
       el.setAttribute('stroke-width', 1.6 - t * 0.9);
@@ -547,14 +724,32 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
     for (let i = 1; i <= 4; i++) move(`wave${i}`, `scale(1 ${1.2 - 0.2 * Math.cos(wave * 1.2 + i * 0.5)})`);
   };
 
+  const comeBack = () => {
+    if (leftAt === null) return;
+    const isWaiting = now - leftAt > 0.4 && now - leftAt < WAIT_S;
+    leftAt = null;
+    backAt = Infinity;
+    if (!isWaiting) return;
+    blinkStart = now;
+    react(...ACT_CASUAL);
+  };
+  // edge: how far across the window the cursor went out, 0 to 1
+  const goAway = (edge) => {
+    leftAt = now;
+    leftX = clamp((edge - 0.5) * 2, -1, 1);
+  };
+
   const onPointerMove = (e) => {
     pointer.x = e.clientX;
     pointer.y = e.clientY;
     pointer.known = true;
-    lastMove = now;
+    if (now > wakeable) lastMove = now;
+    if (backAt === Infinity) comeBack();
   };
-  const onPointerLeave = () => {
+  const onPointerLeave = (e) => {
     pointer.known = false;
+    // Out through the top is where the tabs and the address bar are
+    if (getParams().leaving && !reduced.matches && introStart === null && e.pointerType === 'mouse' && e.clientY <= 0) goAway(e.clientX / window.innerWidth);
   };
   // A finger has no hover: tapping his face makes him shy, and lifting it leaves nothing to watch
   const onPointerUp = (e) => {
@@ -574,7 +769,7 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
   };
 
   const wake = () => {
-    if (!frame) frame = requestAnimationFrame(tick);
+    if (!frame && !resting) frame = requestAnimationFrame(tick);
   };
   const observer = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
@@ -626,7 +821,50 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
       argue('locked');
       if (LOUD.includes(i)) react(1.8, 'judging', { eyeX: -0.8, eyeY: 0.3, yaw: -0.3, lid: 0.3, brow: 1 });
     },
-    setScrolling: (value) => { scrolling = value; },
+    setTilt: ({ x, y }) => {
+      if (reduced.matches) return;
+      if (Math.hypot(x - tilt.x, y - tilt.y) > 0.012) lastTilt = now;
+      if (lastTilt === now && now > wakeable) lastMove = Math.max(lastMove, now - 2);
+      Object.assign(tilt, { x, y });
+    },
+    // Everything loose lags behind the phone. force is in m/s², across and down.
+    shake: (force, seconds) => {
+      const p = getParams();
+      if (!p.shake || reduced.matches || !visible) return;
+      const strength = Math.hypot(force.x, force.y);
+      if (strength < HARD / 3) return;
+      const x = -force.x * seconds * p.shakeStrength;
+      const y = -force.y * seconds * p.shakeStrength;
+      sway.v = clamp(sway.v + x * 85, -110, 110);
+      hop.v = clamp(hop.v + y * 110, -110, 110);
+      yaw.v = clamp(yaw.v + x * 14, -14, 14);
+      rock.v = clamp(rock.v + x * 60 * p.rock, -90, 90);
+      heave.v = clamp(heave.v + y * 10 * p.rock, -14, 14);
+      flick.v = clamp(flick.v + x * 30, -40, 40);
+      hook.v = clamp(hook.v + x * 130, -190, 190);
+      if (strength < HARD) return;
+      shaken = Math.min(1, shaken + (strength - HARD / 2) * seconds * 0.07);
+      if (shaken > 0.08) shakenUntil = now + 0.35;
+      // The line is thrown to some other font, unless the visitor has chosen one
+      if (strength < FLING || now < nextFling || locked !== null || paused || introStart !== null) return;
+      nextFling = now + 0.22;
+      nextCast = now + 2.5;
+      picked = false;
+      measureRows();
+      row = (row + 2 + Math.floor(Math.random() * (FONTS.length - 3))) % FONTS.length;
+    },
+    setResting: (value) => {
+      resting = value;
+      wake();
+    },
+    setScrolling: (value) => {
+      scrolling = value;
+      if (value && now > wakeable) lastMove = now;
+    },
+    // Previews for /lab
+    getDizzy: () => { introStart = null; speaker.stop(); dizzy = 0.85; },
+    seeOff: () => { introStart = null; speaker.stop(); reaction = null; goAway(0.8); backAt = now + 3; },
+    nodOff: () => { introStart = null; speaker.stop(); lastMove = now - getParams().sleepAfter - 0.1; wakeable = now + NOD_S + 2; },
     // The visitor points at a font: it applies at once, and he brings the line to it
     pickFont: (i) => {
       row = i;

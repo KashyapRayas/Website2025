@@ -75,7 +75,7 @@ const ExperienceBlock = ({ company, experiences }) => (
   </div>
 );
 
-const About = forwardRef((_, ref) => {
+const About = forwardRef(({ isReady }, ref) => {
   const { playHover: _playHover, playClick: _playClick } = useButtonSounds();
   const playHover = () => _playHover(3);
   const playClick = () => _playClick(3);
@@ -126,7 +126,6 @@ const About = forwardRef((_, ref) => {
 
   const currentEnjoy = [
     { text: "Films, Severance & The Office", span: "[ US ]" },
-    { text: "Death Stranding 2" },
     { text: "Chainsaw Man" },
     { text: "Learning French" },
     { text: "Lego Kits" },
@@ -216,10 +215,10 @@ const About = forwardRef((_, ref) => {
               <h3>DESCRIPTIVE</h3>
             </div>
             <p className={styles.desch3}>
-              <span>[ ready's intro ]</span> He's Kashyap Rayas{" "}
+              <span>[ readies intro ]</span> He's Kashyap Rayas{" "}
               <span>[ {age} M ]</span>, Product Designer by trade and
               professional overthinker by nature.
-              Based in India <span>[ born in the US ]</span> He cares a lot about things most
+              Based in India <span>[ born in the US ]</span>. He cares a lot about things most
               people won’t even notice. Sometimes a little too much. But that’s also
               why the products he shapes feel effortless and make sense fast.
 
@@ -254,6 +253,7 @@ const About = forwardRef((_, ref) => {
                 to the high standard I set for myself, I often looked at
                 myself with furious discontent, which verged on loathing, and
                 so I inwardly attributed the same feeling to everyone.
+                <cite className={styles.source}>Dostoevsky, Notes from Underground</cite>
               </p>
             </div>
             <div className={styles.rightS2}>
@@ -273,7 +273,7 @@ const About = forwardRef((_, ref) => {
               decoding="async"
             />
             <div className={styles.aboutImgWrapper}>
-              <PercentageSlider />
+              <PercentageSlider isReady={isReady} />
             </div>
             <div className={styles.leftFirstCell}>
               <AnimatedLegWiggle ref={legRef} />

@@ -50,6 +50,7 @@
 
 .aboutImgWrapper {
   width: 100%;
+  min-width: 0; /* an empty canvas is 300px wide, which would push narrow phones sideways */
   background-color: var(--off-white);
   border-radius: 9px;
   box-sizing: border-box;
@@ -478,6 +479,14 @@
   font-weight: 400;
   color: var(--off-black-06);
   margin: 0;
+}
+
+.source {
+  display: block;
+  margin-top: 12px;
+  font-size: 13px;
+  font-style: normal;
+  opacity: 0.7;
 }
 
 .rightThird p span {

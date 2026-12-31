@@ -14,17 +14,20 @@ const STYLES = [
   "Old master", "Colour pencil", "Specimen", "Ink", "Romantic",
 ];
 const HOLD_MS = 4600;
+const SETTLE_MS = 2500; // the page gets this long to itself before the 3D is set up
 const DRAG_PX = 6; // moving further than this while pressed is a drag, not a click
 
 const prefersCalm = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-const PercentageSlider = () => {
+// isReady: the page has been revealed
+const PercentageSlider = ({ isReady = true }) => {
   const { playHover, playClick } = useButtonSounds();
   const [index, setIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(() => !prefersCalm());
   const [isLoaded, setIsLoaded] = useState(false);
   const [loaded, setLoaded] = useState(0); // images so far
   const [isInView, setIsInView] = useState(false);
+  const [canSetUp, setCanSetUp] = useState(false);
   const [isBuilt, setIsBuilt] = useState(false); // someone has seen it, so the first portrait has been put together
   const [isMixed, setIsMixed] = useState(false);
   const [isTiltAllowed, setIsTiltAllowed] = useState(false); // the visitor said yes when asked
@@ -40,7 +43,20 @@ const PercentageSlider = () => {
     return () => observer.disconnect();
   }, []);
 
+  // Setting up the 3D is heavy, so it waits for a quiet moment, or until someone is on their way here
   useEffect(() => {
+    if (!isReady || canSetUp) return;
+    const timer = setTimeout(() => setCanSetUp(true), SETTLE_MS);
+    const observer = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) setCanSetUp(true); }, { rootMargin: "100% 0px" });
+    observer.observe(canvasRef.current);
+    return () => {
+      clearTimeout(timer);
+      observer.disconnect();
+    };
+  }, [isReady, canSetUp]);
+
+  useEffect(() => {
+    if (!canSetUp) return;
     let cancelled = false;
     const images = STYLES.map((_, i) => {
       const image = new Image();
@@ -62,7 +78,7 @@ const PercentageSlider = () => {
       pinsRef.current?.destroy();
       pinsRef.current = null;
     };
-  }, []);
+  }, [canSetUp]);
 
   useEffect(() => {
     if (isLoaded && isInView) setIsBuilt(true);

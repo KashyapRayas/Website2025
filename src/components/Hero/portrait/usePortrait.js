@@ -4,6 +4,8 @@ import { gsap } from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { createRig } from './characterRig';
+import { askForTilt, tiltNeedsPermission, watchPhoneTilt } from '../../../utils/phoneTilt';
+import { watchPhoneShake } from '../../../utils/phoneShake';
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -42,8 +44,34 @@ export function usePortrait({ isLoaded, introduces, introRef, chestRef, parallax
   }, [chestRef, introRef]);
 
   useEffect(() => {
+    rigRef.current.setResting(!isLoaded);
     if (isLoaded && introduces) rigRef.current.playIntro();
   }, [isLoaded, introduces]);
+
+  // Holding, tilting and shaking the phone. iPhones share this only after a tap, so tapping him asks once.
+  useEffect(() => {
+    const svg = svgRef.current;
+    let stop = [];
+    const watch = () => {
+      stop.forEach((end) => end());
+      stop = [
+        watchPhoneTilt((tilt) => rigRef.current?.setTilt(tilt)),
+        watchPhoneShake((force, seconds) => rigRef.current?.shake(force, seconds)),
+      ];
+    };
+    const ask = () => {
+      if (!tiltNeedsPermission()) return;
+      svg.removeEventListener('click', ask);
+      askForTilt().then((isAllowed) => { if (isAllowed && stop.length) watch(); });
+    };
+    watch();
+    svg.addEventListener('click', ask);
+    return () => {
+      stop.forEach((end) => end());
+      stop = [];
+      svg.removeEventListener('click', ask);
+    };
+  }, []);
 
   const lenis = useLenis();
   useEffect(() => {

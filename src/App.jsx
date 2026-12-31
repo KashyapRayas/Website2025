@@ -32,9 +32,13 @@ function App() {
   useEffect(() => {
     const update = (time) => lenisRef.current?.lenis?.raf(time * 1000);
     gsap.ticker.add(update);
-    gsap.ticker.lagSmoothing(0);
     return () => gsap.ticker.remove(update);
   }, []);
+
+  // Scrolling has to keep up with the finger, but while the page loads a hiccup should pause the reveal, not skip it
+  useEffect(() => {
+    if (isPreloaderDone) gsap.ticker.lagSmoothing(0);
+  }, [isPreloaderDone]);
 
   useEffect(() => {
     let prevWidth = window.innerWidth;

@@ -195,10 +195,12 @@ const Preloader = ({ onComplete, onMidway }) => {
         <div id="preloader">
 
             <div className="mobile-info">
-                <span className="mobile-word" style={wordStyle}>Best</span>{" "}
-                <span className="mobile-word" style={wordStyle}>experienced</span>{" "}
+                <span className="mobile-word" style={wordStyle}>Hold</span>{" "}
                 <span className="mobile-word" style={wordStyle}>on</span>{" "}
-                <span className="mobile-word" style={wordStyle}>desktops.</span>
+                <span className="mobile-word" style={wordStyle}>tight.</span>{" "}
+                <span className="mobile-word" style={wordStyle}>He</span>{" "}
+                <span className="mobile-word" style={wordStyle}>gets</span>{" "}
+                <span className="mobile-word" style={wordStyle}>dizzy.</span>
             </div>
 
             <div className="preloader-content-wrapper">

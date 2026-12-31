@@ -238,6 +238,12 @@ const breathe = () => new Promise((resolve) => { requestAnimationFrame(() => set
 // Set up in small steps, so the page stays responsive in between.
 export async function createPortraitPins({ canvas, images, calm, onMix }) {
   const renderer = new Renderer({ canvas, alpha: true, antialias: true, dpr: Math.min(window.devicePixelRatio, 2) });
+  // The renderer writes its own size onto the canvas, which would make the page jump
+  const fitToPage = () => {
+    canvas.style.width = '';
+    canvas.style.height = '';
+  };
+  fitToPage();
   const { gl } = renderer;
   gl.clearColor(0, 0, 0, 0);
 
@@ -477,8 +483,7 @@ export async function createPortraitPins({ canvas, images, calm, onMix }) {
 
   const resize = () => {
     renderer.setSize(canvas.clientWidth, canvas.clientHeight);
-    canvas.style.width = '';
-    canvas.style.height = '';
+    fitToPage();
     camera.perspective({ aspect: 1 });
     render();
   };
