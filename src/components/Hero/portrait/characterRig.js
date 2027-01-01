@@ -62,7 +62,7 @@ export const DEFAULTS = {
   shake: true,
   shakeStrength: 1,
   dizziness: 1,
-  keepLevel: 0.75, // how much the boat stays level when the phone tilts
+  keepLevel: 0.6, // how much the boat stays level when the phone tilts
   circling: true, // circling him with the cursor makes him dizzy
   circles: 3,
   rushing: true, // racing through the sections makes him dizzy
@@ -842,7 +842,7 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
     },
     // Only left and right: leaning the phone back and forth does nothing
     setTilt: ({ x: rawX, hang = rawX * 0.5 }) => {
-      const x = steady(rawX, 0.35) * 0.7;
+      const x = steady(rawX, 0.35) * 0.56;
       if (reduced.matches) return;
       if (Math.abs(x - tilt.x) > 0.012) lastTilt = now;
       if (lastTilt === now && now > wakeable) lastMove = Math.max(lastMove, now - 2);

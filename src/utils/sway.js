@@ -2,6 +2,7 @@ import { askForTilt, isPhone, steady, tiltNeedsPermission, watchPhoneTilt } from
 
 const FULL_HANG = 0.5; // radians, a phone tilted by about 30 degrees
 const WOBBLE = 0.35;
+const PHONE_STRENGTH = 0.8;
 const clamp = (v) => Math.min(1.2, Math.max(-1.2, v));
 
 // How far things lean, about -1 to 1: the tilt of a phone, or on a laptop how far the cursor is to the side of el.
@@ -9,8 +10,8 @@ const clamp = (v) => Math.min(1.2, Math.max(-1.2, v));
 export function watchSway(el, onSway) {
   if (isPhone()) {
     const stop = watchPhoneTilt(({ hang, y }) => {
-      const x = clamp(hang / FULL_HANG);
-      onSway({ x, lookX: -x, lookY: -clamp(steady(y, WOBBLE)) });
+      const x = clamp(hang / FULL_HANG) * PHONE_STRENGTH;
+      onSway({ x, lookX: -x, lookY: -clamp(steady(y, WOBBLE)) * PHONE_STRENGTH });
     });
     const ask = () => { if (tiltNeedsPermission()) askForTilt(); };
     el.addEventListener('click', ask);
