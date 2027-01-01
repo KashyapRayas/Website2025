@@ -140,6 +140,11 @@ export default function Character({ svgRef, className, viewBox = '0 0 375 480', 
           </g>
         </g>
       </g>
+
+      {/* Appears beside the cursor or finger when he is tapped */}
+      <g data-part="stingMark" stroke="#E5322D" strokeWidth="3.9" strokeLinecap="round" opacity="0" pointerEvents="none">
+        {[0, 90, 180, 270].map((turn) => <path key={turn} d={ART.stingStroke} transform={`rotate(${turn})`} />)}
+      </g>
     </svg>
   );
 }

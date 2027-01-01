@@ -4,7 +4,7 @@ import { gsap } from 'gsap';
 import { useGSAP } from '@gsap/react';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { createRig } from './characterRig';
-import { askForTilt, tiltNeedsPermission, watchPhoneTilt } from '../../../utils/phoneTilt';
+import { askForTilt, isPhone, tiltNeedsPermission, watchPhoneTilt } from '../../../utils/phoneTilt';
 import { watchPhoneShake } from '../../../utils/phoneShake';
 import { createRushWatcher } from '../../../utils/scrollRush';
 
@@ -20,6 +20,8 @@ const SCROLL_VELOCITY = 0.8;
 export const shouldIntroduce = (returnedFrom) =>
   !returnedFrom && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+const canShake = () => isPhone() && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 // Runs the portrait inside a hero. introduces: play the intro once isLoaded turns true.
 export function usePortrait({ isLoaded, introduces, introRef, chestRef, parallax }) {
   const svgRef = useRef(null);
@@ -28,6 +30,7 @@ export function usePortrait({ isLoaded, introduces, introRef, chestRef, parallax
   const rigRef = useRef(null);
   const [font, setFont] = useState(0);
   const [argument, setArgument] = useState(NO_ARGUMENT);
+  const [isShakeable] = useState(canShake);
 
   useEffect(() => {
     const rig = createRig({
@@ -107,6 +110,7 @@ export function usePortrait({ isLoaded, introduces, introRef, chestRef, parallax
     listRef,
     font,
     argument,
+    isShakeable,
     pickFont: useCallback((i) => rigRef.current?.pickFont(i), []),
     lockFont: useCallback((i) => rigRef.current?.lockFont(i), []),
     pauseLine: useCallback((value) => rigRef.current?.pauseLine(value), []),

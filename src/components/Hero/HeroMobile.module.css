@@ -210,6 +210,14 @@
     pointer-events: none;
 }
 
+.sign {
+    flex-shrink: 0;
+    margin: -6px 0 0; /* closer to the headline than to the portrait */
+    font-size: 14px;
+    line-height: 18px;
+    color: var(--off-black-06);
+}
+
 .tackle {
     position: absolute;
     top: 0;

@@ -1,10 +1,10 @@
 import { steady } from '../../../utils/phoneTilt';
 import { spring } from '../../../utils/spring';
 import gsap from 'gsap';
-import { ART, LIDS, MOUTH } from './characterArt';
+import { ART, LIDS, MOUTH, SQUEEZED } from './characterArt';
 import { FAVOURITE, FONTS, LOUD } from './fonts';
 import { INTRO, SPOKEN_S, WORDS, chatterAt, wordAt } from './speech';
-import { createSpeaker } from './voice';
+import { createSpeaker, playTch } from './voice';
 
 const REALISE_S = 1.3; // notices the mute
 const SIGN_S = 1.6; // how long the struck-out voice stays up
@@ -69,11 +69,14 @@ export const DEFAULTS = {
   leaving: true, // notices the cursor heading for the tabs
   sleeping: true, // nods off when left alone
   sleepAfter: 60,
+  tapping: true, // flinches when his face is tapped, as if something bit him
 };
 
 // The rod tip at rest, in the portrait's coordinates
 const TIP = { x: 24, y: 33 };
 const DAYDREAM_S = 5;
+const STING_S = 0.3; // how long a tap makes him squint
+const MARK_S = 0.55; // how long the red mark stays
 const CURSOR_MIDDLE = 5; // the cursor's middle hangs this far below the end of the line
 
 // Eye contact. His face is drawn turned to the left, so his eyes sit a little to the right to meet yours.
@@ -109,7 +112,7 @@ const resist = (x, free, most) => {
 // Drives the portrait from one loop: pick a mood, turn it into a target pose, ease every part towards it.
 export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS, onMood, onSpeech, onFont, onArgue }) {
   const part = Object.fromEntries([svg, tackle].flatMap((root) => [...root.querySelectorAll('[data-part]')]).map((el) => [el.dataset.part, el]));
-  const lids = Object.entries(LIDS).map(([name, [open, closed]]) => [part[name], gsap.utils.interpolate(open, closed), name.endsWith('Bottom')]);
+  const lids = Object.entries(LIDS).map(([name, [open, closed]]) => [part[name], gsap.utils.interpolate(open, closed), name.endsWith('Bottom'), name.startsWith('left') ? 'left' : 'right', SQUEEZED[name]]);
   const lips = Object.entries(MOUTH).map(([name, [closed, open]]) => [name, gsap.utils.interpolate(closed, open)]);
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const drawn = {};
@@ -175,6 +178,10 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
   let lastMove = 0;
   let shaken = 0; // builds up while the phone is shaken, 0 to 1
   let shakenUntil = -1;
+  let stungUntil = -1;
+  let stungEye = 'right'; // the one nearest the tap, which shuts tightest
+  let squint = 0;
+  const mark = { from: -Infinity, x: 0, y: 0, size: 1, turn: 0 };
   let nextFling = 0;
   let dizzy = 0; // 1 is the worst, and it wears off to 0
   let whirl = 0; // the angle everything circles at while he is dizzy
@@ -331,19 +338,20 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
   };
 
   // Where the pointer is relative to his face, and whether it is on it
-  const readPointer = () => {
-    if (!pointer.known) return { x: 0, y: 0, onFace: false, dx: 0, dy: 0 };
+  const readPointer = (at = pointer) => {
+    if (!at.known) return { x: 0, y: 0, onFace: false, dx: 0, dy: 0 };
     const box = svg.getBoundingClientRect();
     const view = svg.viewBox.baseVal;
     const scale = box.width / view.width;
-    const dx = view.x + (pointer.x - box.left) / scale - 215;
-    const dy = view.y + (pointer.y - box.top) / scale - 260;
+    const dx = view.x + (at.x - box.left) / scale - 215;
+    const dy = view.y + (at.y - box.top) / scale - 260;
     return {
       x: Math.tanh(dx / 320),
       y: Math.tanh(dy / 320),
       onFace: (dx / 110) ** 2 + (dy / 135) ** 2 < 1,
       dx,
       dy,
+      scale,
     };
   };
 
@@ -559,6 +567,40 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
     part.faceClip.setAttribute('d', face);
   };
 
+  // dx and dy: where he was tapped, from the middle of his face
+  const sting = ({ dx, dy, scale }, isTouch) => {
+    const p = getParams();
+    if (!p.tapping || reduced.matches || introStart !== null) return;
+    playTch();
+    const way = clamp(dx / 80, -1, 1);
+    const away = way > 0 ? -1 : 1;
+    stungUntil = now + STING_S;
+    stungEye = dx < -45 ? 'left' : 'right';
+    lastMove = now;
+    // Kept the same size on every screen, and clear of the finger or cursor
+    const gap = (isTouch ? 31 : 17) / scale;
+    Object.assign(mark, { from: now, x: 215 + dx + gap * (stungEye === 'left' ? -0.7 : 0.7), y: 260 + dy - gap, size: 0.78 / scale, turn: Math.random() * 24 - 12 });
+    // His head jerks away from it
+    sway.v = clamp(sway.v + away * 30, -45, 45);
+    yaw.v = clamp(yaw.v + away * 5, -8, 8);
+    hop.v = clamp(hop.v + 16, -30, 30);
+    heave.v += 2.5 * p.rock;
+    if (dizzy > 0 || drowsyFrom !== null) return;
+    react(STING_S + 0.1, 'stung', { eyeX: way, eyeY: 0.4, yaw: away * 0.45, lid: 0.35, brow: -1 },
+      [0.9, 'looking for it', { eyeX: way, eyeY: clamp(dy / 90, -0.6, 1), yaw: way * 0.25, lid: 0.3, brow: -0.9 }]);
+  };
+
+  // Pops in a little too big, settles, then shrinks away
+  const drawMark = () => {
+    const t = now - mark.from;
+    const isShown = t < MARK_S;
+    part.stingMark.setAttribute('opacity', isShown ? clamp((MARK_S - t) / 0.15, 0, 1).toFixed(2) : 0);
+    if (!isShown) return;
+    const pop = t < 0.09 ? 0.5 + (0.6 * t) / 0.09 : 1 + 0.1 * Math.exp(-(t - 0.09) * 16);
+    const shrink = 1 - 0.3 * clamp((t - MARK_S + 0.18) / 0.18, 0, 1);
+    move('stingMark', `translate(${mark.x.toFixed(1)} ${mark.y.toFixed(1)}) rotate(${mark.turn.toFixed(1)}) scale(${(mark.size * pop * shrink).toFixed(3)})`);
+  };
+
   const drawVoice = (dt) => {
     const t = introStart === null ? Infinity : now - introStart;
     const muted = t - SPOKEN_S / pace;
@@ -676,10 +718,12 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
     move('hair', hair);
     move('hairShade', hair);
 
-    const browLift = -pose.brow * 3.5 - pose.worry * 1.5;
-    const browTilt = -pose.worry * 3;
+    const isStung = now < stungUntil;
+    squint = ease(squint, isStung ? 1 : 0, isStung ? 42 : 13, dt);
+    const browLift = -pose.brow * 3.5 - pose.worry * 1.5 + squint * 9;
+    const browTilt = -pose.worry * 3 + squint * 14; // squinting pulls the brows together
     move('leftBrow', `translate(0 ${browLift}) rotate(${browTilt} 134 213)`);
-    move('rightBrow', `translate(0 ${browLift}) rotate(${pose.worry * 6} 214 218)`);
+    move('rightBrow', `translate(0 ${browLift}) rotate(${pose.worry * 6 - squint * 16} 214 218)`);
     // The crease hangs from the brow and ends at the eye, so it stretches between them
     const tail = browLift + 14 * Math.sin((browTilt * Math.PI) / 180);
     move('leftCrease', `translate(0 246.5) scale(1 ${1 - tail / 33}) translate(0 -246.5)`);
@@ -698,10 +742,15 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
     // Moods only lower the upper lids; a blink moves both
     const blink = blinkAmount(p);
     const upper = Math.max(blink, pose.lid);
-    lids.forEach(([el, blend, isBottom]) => el.setAttribute('d', blend(isBottom ? blink : upper)));
+    lids.forEach(([el, blend, isBottom, eye, squeezed]) => {
+      const lid = blend(isBottom ? blink : upper);
+      const tight = squint * (eye === stungEye ? 1 : 0.85);
+      el.setAttribute('d', tight < 0.01 ? lid : gsap.utils.interpolate(lid, squeezed, tight));
+    });
 
     drawMouth(pose.mouth < 0.01 ? 0 : pose.mouth);
     drawVoice(dt);
+    drawMark();
 
     const swell = calm ? 0 : Math.sin(now * 1.1) * 0.8 * p.rock;
     const depth = calm ? 0 : clamp(heave.x, -2.2, 3.2);
@@ -787,6 +836,11 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
     if (e.pointerType === 'touch') pointer.known = false;
   };
 
+  const onClick = (e) => {
+    const look = readPointer({ x: e.clientX, y: e.clientY, known: true });
+    if (look.onFace) sting(look, e.pointerType === 'touch');
+  };
+
   const wake = () => {
     if (!frame && !resting) frame = requestAnimationFrame(tick);
   };
@@ -798,6 +852,7 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
   measureRows();
   reel.x = rowY(0);
 
+  svg.addEventListener('click', onClick);
   window.addEventListener('pointermove', onPointerMove);
   window.addEventListener('pointerup', onPointerUp);
   window.addEventListener('pointercancel', onPointerCancel);
@@ -902,6 +957,7 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
       cancelAnimationFrame(frame);
       speaker.stop();
       observer.disconnect();
+      svg.removeEventListener('click', onClick);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', onPointerCancel);

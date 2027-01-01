@@ -131,6 +131,49 @@ export function createVoice(ctx, output) {
   };
 }
 
+// The "tch" of a tongue leaving the teeth: a breath of soft noise, and a small falling pop under it that keeps it round
+export function addTch(ctx, output, at) {
+  const length = 0.09;
+  const buffer = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * length), ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i += 1) data[i] = Math.random() * 2 - 1;
+  const fade = (loud, attack, seconds) => {
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0, at);
+    gain.gain.linearRampToValueAtTime(loud, at + attack);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + seconds);
+    gain.connect(output);
+    return gain;
+  };
+
+  const breath = ctx.createBufferSource();
+  breath.buffer = buffer;
+  const teeth = ctx.createBiquadFilter();
+  teeth.type = 'bandpass';
+  teeth.frequency.setValueAtTime(3400 + Math.random() * 500, at); // never quite the same twice
+  teeth.frequency.exponentialRampToValueAtTime(2300, at + length);
+  teeth.Q.value = 1.3;
+  breath.connect(teeth).connect(fade(0.34, 0.004, length));
+  breath.start(at);
+
+  const pop = ctx.createOscillator();
+  pop.frequency.setValueAtTime(1050, at);
+  pop.frequency.exponentialRampToValueAtTime(420, at + 0.035);
+  pop.connect(fade(0.16, 0.002, 0.045));
+  pop.start(at);
+  pop.stop(at + 0.05);
+}
+
+// Only called from a click, which is when browsers allow sound
+export function playTch() {
+  if (!Howler.ctx) Howler.volume(Howler.volume()); // makes Howler create its engine
+  const { ctx } = Howler;
+  if (!ctx) return;
+  const play = () => addTch(ctx, Howler.masterGain, ctx.currentTime + 0.005);
+  if (ctx.state === 'running') play();
+  else ctx.resume().then(play).catch(() => {});
+}
+
 // Speaks through the site's existing sound engine. Browsers keep it silent until the visitor has clicked or
 // pressed a key, so this checks before every word and joins in as soon as it is allowed.
 export function createSpeaker() {

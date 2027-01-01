@@ -12,13 +12,15 @@ const BANDS = [94, 179, 222, 243];
 const PARALLAX = { y: 85, start: 'top bottom' };
 
 const HeroMobile = ({ isLoaded, introduces, introRef }) => {
-  const { svgRef, tackleRef, listRef, font, argument, pickFont, lockFont, pauseLine, nudgeBoat } = usePortrait({
+  const { svgRef, tackleRef, listRef, font, argument, isShakeable, pickFont, lockFont, pauseLine, nudgeBoat } = usePortrait({
     isLoaded, introduces, introRef, parallax: PARALLAX,
   });
 
   return (
     <div className={styles.hero}>
       <Headline styles={styles} font={FONTS[font]} locked={argument.locked} />
+      {/* Telling people not to is how they find out that they can */}
+      {isShakeable && <p className={styles.sign}>Please do not tap or shake him</p>}
       <div className={styles.portrait}>
         <Character svgRef={svgRef} className={styles.me} viewBox={VIEW} bands={BANDS} onPoolEnter={nudgeBoat} />
         <Tackle svgRef={tackleRef} className={styles.tackle} viewBox={VIEW} cursorSize={1.42} />
