@@ -6,6 +6,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { createRig } from './characterRig';
 import { askForTilt, tiltNeedsPermission, watchPhoneTilt } from '../../../utils/phoneTilt';
 import { watchPhoneShake } from '../../../utils/phoneShake';
+import { createRushWatcher } from '../../../utils/scrollRush';
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -75,9 +76,11 @@ export function usePortrait({ isLoaded, introduces, introRef, chestRef, parallax
 
   const lenis = useLenis();
   useEffect(() => {
-    if (!lenis) return;
+    if (!lenis || !isLoaded) return; // the page also jumps around while it is being swapped in
     let timer;
+    const watchRush = createRushWatcher(() => rigRef.current?.rush());
     const onScroll = ({ velocity }) => {
+      watchRush();
       if (Math.abs(velocity || 0) > SCROLL_VELOCITY) rigRef.current?.setScrolling(true);
       clearTimeout(timer);
       timer = setTimeout(() => rigRef.current?.setScrolling(false), SCROLL_STOP_MS);
@@ -87,7 +90,7 @@ export function usePortrait({ isLoaded, introduces, introRef, chestRef, parallax
       lenis.off('scroll', onScroll);
       clearTimeout(timer);
     };
-  }, [lenis]);
+  }, [lenis, isLoaded]);
 
   const { y, start } = parallax;
   useGSAP(() => {

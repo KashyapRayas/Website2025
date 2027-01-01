@@ -21,6 +21,7 @@ const NOD_S = 5; // from the first heavy blink to asleep
 const WAIT_S = 7; // how long he looks after someone who has left
 const JAW_Y = 395; // his head tips from here
 const COLLAR_Y = 484;
+const RUSH_MS = 4000; // how long after a rush he can still be found dizzy
 const LEAD_S = 0.18; // the little man decides, then the face follows
 
 // The live hero uses these as they are.
@@ -60,6 +61,7 @@ export const DEFAULTS = {
   keepLevel: 1, // how much the boat stays level when the phone tilts
   circling: true, // circling him with the cursor makes him dizzy
   circles: 3,
+  rushing: true, // racing through the sections makes him dizzy
   leaving: true, // notices the cursor heading for the tabs
   sleeping: true, // nods off when left alone
   sleepAfter: 60,
@@ -160,6 +162,7 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
   let reaction = null; // a short look on his face: { until, mood, pose }
   let scrolling = false;
   let visible = true;
+  let rushedAt = null; // by the page's clock, because his own stops while he is off screen
   let resting = false; // holds still while the page is being revealed, which needs every frame it can get
 
   let now = 0;
@@ -482,6 +485,18 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
     turns = 0;
   };
 
+  // He is usually off screen during a rush, so it hits him when he comes back into view,
+  // and only starts wearing off once the page stops
+  const feelRush = (p) => {
+    if (rushedAt === null) return;
+    const isOver = performance.now() - rushedAt > RUSH_MS;
+    if (p.rushing && !isOver && introStart === null) {
+      if (dizzy === 0) spinWay = 1;
+      dizzy = Math.max(dizzy, 0.85);
+    }
+    if (isOver || !scrolling) rushedAt = null;
+  };
+
   const fallAsleep = (p, dt) => {
     const isTired = p.sleeping && introStart === null && dizzy === 0 && leftAt === null && now - lastMove > p.sleepAfter;
     if (isTired && drowsyFrom === null) drowsyFrom = now;
@@ -589,6 +604,7 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
     if (!calm) {
       if (now > backAt) comeBack();
       countTurns(p, look, dt);
+      feelRush(p);
       fallAsleep(p, dt);
     }
     const spin = getDizzy(p, dt);
@@ -857,6 +873,7 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
       resting = value;
       wake();
     },
+    rush: () => { rushedAt = performance.now(); },
     setScrolling: (value) => {
       scrolling = value;
       if (value && now > wakeable) lastMove = now;
