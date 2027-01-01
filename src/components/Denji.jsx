@@ -4,7 +4,7 @@ import gsap from "gsap";
 import { CustomEase } from "gsap/CustomEase";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { createDenjiRig } from "./denjiRig";
-import denjiBody from "/denji-body.svg";
+import denjiBody from "../assets/denji-body.svg"; // not in public, so a changed drawing gets a new address and no phone keeps an old copy
 import denjiHand from "/denji-hand.svg";
 
 gsap.registerPlugin(ScrollTrigger, CustomEase);

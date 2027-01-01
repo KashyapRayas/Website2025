@@ -1,3 +1,4 @@
+import { steady } from '../../../utils/phoneTilt';
 import { spring } from '../../../utils/spring';
 import gsap from 'gsap';
 import { ART, LIDS, MOUTH } from './characterArt';
@@ -61,7 +62,7 @@ export const DEFAULTS = {
   shake: true,
   shakeStrength: 1,
   dizziness: 1,
-  keepLevel: 1, // how much the boat stays level when the phone tilts
+  keepLevel: 0.75, // how much the boat stays level when the phone tilts
   circling: true, // circling him with the cursor makes him dizzy
   circles: 3,
   rushing: true, // racing through the sections makes him dizzy
@@ -132,7 +133,7 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
   const reel = spring(55, 14); // how far down the line is let out
   const hook = spring(26, 3.4); // underdamped, so the cursor swings under the rod tip
   hook.x = TIP.x;
-  const plumb = spring(45, 6.5); // the angle the line hangs at when the phone is tilted, in radians
+  const plumb = spring(40, 10); // the angle the line hangs at when the phone is tilted, in radians
 
   let row = 0;
   let rowStep = 1;
@@ -178,7 +179,7 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
   let dizzy = 0; // 1 is the worst, and it wears off to 0
   let whirl = 0; // the angle everything circles at while he is dizzy
   const drift = { x: 0, y: 0 }; // where the boat has been carried to on the lake
-  const tilt = { x: 0, y: 0, hang: 0 }; // how the phone is held
+  const tilt = { x: 0, hang: 0 }; // how the phone is held
   let level = 0;
   let turns = 0; // how many times the cursor has gone round him; clockwise is positive, and it fades
   let bearing = null;
@@ -431,7 +432,7 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
 
     // On a phone he keeps eye contact as it tilts
     if (p.follow && now - lastTilt < 1.5) {
-      return ['watching', { ...rest, eyeX: VIEWER.eyeX - tilt.x, eyeY: VIEWER.eyeY - tilt.y, yaw: VIEWER.yaw - tilt.x, pitch: -tilt.y * 0.7 }];
+      return ['watching', { ...rest, eyeX: VIEWER.eyeX - tilt.x, eyeY: VIEWER.eyeY, yaw: VIEWER.yaw - tilt.x }];
     }
 
     // Left alone, he drifts off for a while, comes back to the line, then drifts off again
@@ -839,11 +840,13 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
       argue('locked');
       if (LOUD.includes(i)) react(1.8, 'judging', { eyeX: -0.8, eyeY: 0.3, yaw: -0.3, lid: 0.3, brow: 1 });
     },
-    setTilt: ({ x, y, hang = x * 0.5 }) => {
+    // Only left and right: leaning the phone back and forth does nothing
+    setTilt: ({ x: rawX, hang = rawX * 0.5 }) => {
+      const x = steady(rawX, 0.35) * 0.7;
       if (reduced.matches) return;
-      if (Math.hypot(x - tilt.x, y - tilt.y) > 0.012) lastTilt = now;
+      if (Math.abs(x - tilt.x) > 0.012) lastTilt = now;
       if (lastTilt === now && now > wakeable) lastMove = Math.max(lastMove, now - 2);
-      Object.assign(tilt, { x, y, hang });
+      Object.assign(tilt, { x, hang });
     },
     // Everything loose lags behind the phone. force is in m/s², across and down.
     shake: (force, seconds) => {

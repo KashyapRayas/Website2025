@@ -12,14 +12,36 @@ let isReceiving = false;
 // usually sends motion without asking, so the only reliable sign is whether any has arrived.
 export const tiltNeedsPermission = () => isPhone() && !isReceiving && typeof DeviceOrientationEvent.requestPermission === 'function';
 
-export const askForTilt = () => DeviceOrientationEvent.requestPermission().then((answer) => answer === 'granted').catch(() => false);
+// An iPhone can ignore anything that started listening before the visitor allowed it, so everything starts again after that
+const listeners = new Set();
+export function listenForMotion(type, onEvent) {
+  const entry = { type, onEvent };
+  listeners.add(entry);
+  window.addEventListener(type, onEvent);
+  return () => {
+    listeners.delete(entry);
+    window.removeEventListener(type, onEvent);
+  };
+}
+
+export const askForTilt = () => DeviceOrientationEvent.requestPermission().then((answer) => {
+  if (answer !== 'granted') return false;
+  listeners.forEach(({ type, onEvent }) => {
+    window.removeEventListener(type, onEvent);
+    window.addEventListener(type, onEvent);
+  });
+  return true;
+}).catch(() => false);
+
+// Nobody holds a phone perfectly still or straight, so small values almost vanish while large ones stay as they are
+export const steady = (value, small) => value ** 3 / (value ** 2 + small ** 2);
+const WOBBLE = radians(9);
 
 // The angle, in radians, at which a weight on a string would hang across the screen. Positive is to the right.
-const hangAngle = (right, down, intoScreen) => {
+const hangAngle = (right, down) => {
   const angle = Math.atan2(right, Math.max(down, 0));
-  const leaned = 1 + 1.1 * Math.max(intoScreen, 0); // a phone held leaning back shows less of its tilt, so make up for it
   const flat = Math.min(1, Math.hypot(right, down) / 0.35) ** 2; // on a table there is no down to hang towards
-  return angle * leaned * flat;
+  return steady(angle * flat, WOBBLE);
 };
 
 // Calls onTilt with -1 to 1 across and down as the phone is tilted, and the angle a weight would hang at
@@ -45,7 +67,6 @@ export function watchPhoneTilt(onTilt) {
     const hang = hangAngle(
       right * Math.cos(turned) + bottom * Math.sin(turned),
       bottom * Math.cos(turned) - right * Math.sin(turned),
-      Math.cos(b) * Math.cos(g),
     );
 
     if (!rest) rest = { x, y };
@@ -61,6 +82,5 @@ export function watchPhoneTilt(onTilt) {
     onTilt({ x: (x - rest.x) / FULL_TILT, y: (y - rest.y) / FULL_TILT, hang });
   };
 
-  window.addEventListener('deviceorientation', onOrientation);
-  return () => window.removeEventListener('deviceorientation', onOrientation);
+  return listenForMotion('deviceorientation', onOrientation);
 }

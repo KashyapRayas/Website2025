@@ -1,4 +1,4 @@
-import { isPhone } from './phoneTilt';
+import { listenForMotion, isPhone } from './phoneTilt';
 
 const MOST_S = 0.05; // longest gap between two readings that still counts as one movement
 
@@ -23,6 +23,5 @@ export function watchPhoneShake(onShake) {
     onShake({ x: total.x - gravity.x, y: gravity.y - total.y }, seconds);
   };
 
-  window.addEventListener('devicemotion', onMotion);
-  return () => window.removeEventListener('devicemotion', onMotion);
+  return listenForMotion('devicemotion', onMotion);
 }

@@ -1,29 +1,20 @@
-import { askForTilt, isPhone, tiltNeedsPermission, watchPhoneTilt } from './phoneTilt';
+import { askForTilt, isPhone, steady, tiltNeedsPermission, watchPhoneTilt } from './phoneTilt';
 
 const FULL_HANG = 0.5; // radians, a phone tilted by about 30 degrees
+const WOBBLE = 0.35;
 const clamp = (v) => Math.min(1.2, Math.max(-1.2, v));
 
 // How far things lean, about -1 to 1: the tilt of a phone, or on a laptop how far the cursor is to the side of el.
 // lookX and lookY point at the viewer: towards the cursor, or back at whoever is tilting the phone.
 export function watchSway(el, onSway) {
   if (isPhone()) {
-    const watch = () => watchPhoneTilt(({ hang, y }) => {
+    const stop = watchPhoneTilt(({ hang, y }) => {
       const x = clamp(hang / FULL_HANG);
-      onSway({ x, lookX: -x, lookY: -clamp(y) });
+      onSway({ x, lookX: -x, lookY: -clamp(steady(y, WOBBLE)) });
     });
-    let stop = watch();
-    let isWatching = true;
-    const ask = () => {
-      if (!tiltNeedsPermission()) return;
-      askForTilt().then((isAllowed) => {
-        if (!isAllowed || !isWatching) return;
-        stop();
-        stop = watch();
-      });
-    };
-    el.addEventListener('click', ask, { once: true });
+    const ask = () => { if (tiltNeedsPermission()) askForTilt(); };
+    el.addEventListener('click', ask);
     return () => {
-      isWatching = false;
       stop();
       el.removeEventListener('click', ask);
     };
