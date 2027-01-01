@@ -76,6 +76,12 @@
         },
         {
             "type": "bigtext",
+            "text1": "THE HANDS",
+            "text2": "Look, no controllers",
+            "text3": "Controllers are still the main way in, but we've since added hand tracking, so you can use gestures and annotate with just your hands. For a hackathon I also designed voice commands, where a thumbs-up tells the app to start listening."
+        },
+        {
+            "type": "bigtext",
             "text1": "ANNOTATIONS",
             "text2": "Drawing on the big screen",
             "text3": "Reviewers draw on a shot to show artists what to change, more like doodling on the frame than writing a note. They do it a lot, so there are two ways to start one. The first is drawing straight on the theatre screen while paused, so everyone in the theatre sees it, and that opens the annotation panel where you can change brush color, add a message and submit. The second starts from the panel, where you take a frameshot and annotate it right in front of you."
@@ -85,6 +91,12 @@
             "caption": "Reviewing and commenting on a shot version in the headset",
             "url": "/project_vids/mcvr_annotation.mp4",
             "poster": "/project_vids/mcvr_annotation_poster.webp"
+        },
+        {
+            "type": "bigtext",
+            "text1": "THE SEATING",
+            "text2": "Pick a seat, any seat",
+            "text3": "Where you sit changes how you see a shot, so I designed a seat picker that works across our theatres. You can choose a spot from a seat grid, or find someone in the people list and follow them. The Sphere theatre has full seating too, split into zones."
         },
         {
             "type": "bigtext",
@@ -107,7 +119,7 @@
             "type": "bigtext",
             "text1": "REFLECTIONS",
             "text2": "Reality, still rendering",
-            "text3": "An executive from Prologue, an Emmy Award winning VFX studio, told us it's the best user experience in this segment on the market right now, and artists have been just as positive. Next up is immersion, getting interactions closer to how polished visionOS feels, and better hands-only input, which is pretty minimal in the app right now."
+            "text3": "An executive from Prologue, an Emmy Award winning VFX studio, told us it's the best user experience in this segment on the market right now, and artists have been just as positive. Next up is immersion, getting interactions closer to how polished visionOS feels, and taking hands-only input further now that gestures and hand annotations are in."
         }
     ],
     "details": {
