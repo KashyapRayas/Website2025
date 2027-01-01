@@ -3,6 +3,7 @@ import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { CustomEase } from "gsap/CustomEase";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { createDenjiRig } from "./denjiRig";
 import denjiBody from "/denji-body.svg";
 import denjiHand from "/denji-hand.svg";
 
@@ -40,6 +41,9 @@ const Denji = () => {
   const container = useRef(null);
   const denjiRef = useRef(null);
   const handRef = useRef(null);
+  const leanRef = useRef(null);
+  const bodyRef = useRef(null);
+  const palmRef = useRef(null);
   const scrollTriggerRef = useRef(null);
   const handScrollTriggerRef = useRef(null);
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
@@ -69,6 +73,34 @@ const Denji = () => {
     width: "100%",
     height: "100%",
   };
+
+  // His drawing is put into the page itself, so that his head and eyes can move. Until then, or if that fails, it is a plain image.
+  useEffect(() => {
+    let stop;
+    let isCancelled = false;
+    fetch(denjiBody)
+      .then((res) => (res.ok ? res.text() : Promise.reject(res.status)))
+      .then((markup) => {
+        if (isCancelled) return;
+        bodyRef.current.innerHTML = markup;
+        const svg = bodyRef.current.querySelector("svg");
+        svg.setAttribute("width", "100%");
+        svg.setAttribute("height", "100%");
+        svg.setAttribute("aria-hidden", "true");
+        svg.style.display = "block";
+        stop = createDenjiRig({
+          container: container.current,
+          body: leanRef.current,
+          drawing: svg,
+          hand: palmRef.current,
+        });
+      })
+      .catch(() => {});
+    return () => {
+      isCancelled = true;
+      stop?.();
+    };
+  }, []);
 
   // Wave animation — skipped under reduced motion (rects hold static).
   useGSAP(
@@ -200,8 +232,14 @@ const Denji = () => {
   return (
     <div style={containerStyle} ref={container}>
       <div style={wrapperStyle} ref={denjiRef} id="denji">
-        <img src={denjiBody} style={layerStyle} alt="Denji" />
-        <img src={denjiHand} style={layerStyle} ref={handRef} alt="" aria-hidden="true" />
+        <div style={{ ...layerStyle, transformOrigin: "50% 100%" }} ref={leanRef}>
+          <div style={layerStyle} ref={bodyRef} role="img" aria-label="Denji">
+            <img src={denjiBody} style={layerStyle} alt="" />
+          </div>
+          <div style={layerStyle} ref={handRef}>
+            <img src={denjiHand} style={{ ...layerStyle, transformOrigin: "73% 77%" }} ref={palmRef} alt="" aria-hidden="true" />
+          </div>
+        </div>
       </div>
       {rectConfigs.map((style, i) => (
         <div

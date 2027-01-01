@@ -1,6 +1,8 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { FINGERS } from './handArt';
+import { spring } from '../../utils/spring';
+import { watchSway } from '../../utils/sway';
 
 const SHORTEN = 0.11; // a lifted finger points at the viewer, so it looks shorter
 const NEAR = 55; // how close the pointer gets before he pulls back, in px
@@ -14,6 +16,8 @@ const LOOP_PX = 340; // scrolling this far rolls the fingers through one full wa
 const ROLL_LIFT = 1.4; // how high each finger rises in the wave
 const LOOPS_PER_S = 1.6; // top speed, so fast scrolling doesn't turn into flicker
 const FULL_ROLL = 200; // scroll speed, in px per second, that gives the largest wave
+const LEAN = 4; // degrees his hand leans towards the cursor
+const FINGERTIPS = '98 186'; // the hand turns around these, so they stay on the picture
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const between = (min, max) => min + Math.random() * (max - min);
 
@@ -44,6 +48,8 @@ export function createHandRig({ hand, shadow, picture, trigger }) {
   let phase = 0;
   let roll = 0; // size of the scroll wave, 0 to 1
   let pointer = null;
+  const lean = spring(45, 8);
+  const sway = { x: 0 };
 
   // Positions are fractions of the scroll, so the arm, fingers and picture can never drift apart
   const grab = gsap.timeline({ paused: true })
@@ -123,6 +129,7 @@ export function createHandRig({ hand, shadow, picture, trigger }) {
     time += dt;
     watchPointer();
     rollFingers(dt);
+    lean.step(holding() && !shy ? sway.x : 0, dt);
     if (!holding()) nextFidget = time + 2.5;
     if (!shy && time > nextFidget) {
       fidget();
@@ -131,17 +138,18 @@ export function createHandRig({ hand, shadow, picture, trigger }) {
     FINGERS.forEach((finger, i) => {
       const lift = (lifts[i].value + 0.07 * Math.sin(time * 1.3 - i * 0.8) + roll * ROLL_LIFT * Math.max(0, Math.sin(phase + i * 1.05))) * SHORTEN;
       const length = 1 - folds[i].value;
-      const sway = 0.007 * Math.sin(time * 0.8 + i * 1.7);
+      const slant = 0.007 * Math.sin(time * 0.8 + i * 1.7);
       // Each shadow moves exactly with its finger; lagging behind looked like it was left on the picture
-      const matrix = fingerMatrix(finger, length - lift, sway);
+      const matrix = fingerMatrix(finger, length - lift, slant);
       fingers[i].setAttribute('transform', matrix);
       shadows[i].setAttribute('transform', matrix);
     });
     const y = wrist.y + 0.8 * Math.sin(time * 1.3) + roll * 1.6 * Math.sin(phase);
-    arm.setAttribute('transform', `translate(0 ${reach.y + y})`);
+    const turn = `rotate(${(lean.x * LEAN).toFixed(3)} ${FINGERTIPS})`;
+    arm.setAttribute('transform', `translate(0 ${reach.y + y}) ${turn}`);
     // The shadow is drawn inside the picture, so cancel the picture's own movement
     const pulled = picture ? Number(gsap.getProperty(picture, 'y')) : 0;
-    armShadow.setAttribute('transform', `translate(0 ${reach.y + y - pulled})`);
+    armShadow.setAttribute('transform', `translate(0 ${reach.y + y - pulled}) ${turn}`);
   };
 
   const onMove = (e) => {
@@ -157,8 +165,10 @@ export function createHandRig({ hand, shadow, picture, trigger }) {
     else gsap.ticker.remove(draw);
   });
 
+  let stopSway;
   draw(0, 0);
   if (!calm) {
+    if (picture) stopSway = watchSway(picture, (value) => Object.assign(sway, value));
     observer.observe(hand);
     window.addEventListener('pointermove', onMove, { passive: true });
     document.documentElement.addEventListener('pointerleave', onLeave);
@@ -187,6 +197,7 @@ export function createHandRig({ hand, shadow, picture, trigger }) {
       grab.kill();
       gsap.killTweensOf([...lifts, wrist]);
       observer.disconnect();
+      stopSway?.();
       window.removeEventListener('pointermove', onMove);
       document.documentElement.removeEventListener('pointerleave', onLeave);
     },

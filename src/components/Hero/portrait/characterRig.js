@@ -1,3 +1,4 @@
+import { spring } from '../../../utils/spring';
 import gsap from 'gsap';
 import { ART, LIDS, MOUTH } from './characterArt';
 import { FAVOURITE, FONTS, LOUD } from './fonts';
@@ -20,8 +21,10 @@ const DIZZY_S = 5; // how long the worst of it lasts
 const NOD_S = 5; // from the first heavy blink to asleep
 const WAIT_S = 7; // how long he looks after someone who has left
 const JAW_Y = 395; // his head tips from here
+const NAPE_Y = 340; // halfway up the neck, behind his jaw
 const COLLAR_Y = 484;
 const RUSH_MS = 4000; // how long after a rush he can still be found dizzy
+const MOST_HANG = 0.75; // radians, about 43 degrees
 const LEAD_S = 0.18; // the little man decides, then the face follows
 
 // The live hero uses these as they are.
@@ -102,22 +105,6 @@ const resist = (x, free, most) => {
   return over <= 0 ? x : Math.sign(x) * (free + (most - free) * Math.tanh(over / (most - free)));
 };
 
-const spring = (stiffness, damping) => {
-  const s = { x: 0, v: 0 };
-  s.step = (target, dt, speed = 1) => {
-    const k = stiffness * speed * speed;
-    s.v += (k * (target - s.x) - damping * speed * s.v) * dt;
-    s.x += s.v * dt;
-    // Settle completely, so parts at rest stop being redrawn
-    if (Math.abs(s.v) < 0.002 && Math.abs(target - s.x) < 0.0005) {
-      s.x = target;
-      s.v = 0;
-    }
-    return s.x;
-  };
-  return s;
-};
-
 // Drives the portrait from one loop: pick a mood, turn it into a target pose, ease every part towards it.
 export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS, onMood, onSpeech, onFont, onArgue }) {
   const part = Object.fromEntries([svg, tackle].flatMap((root) => [...root.querySelectorAll('[data-part]')]).map((el) => [el.dataset.part, el]));
@@ -145,6 +132,7 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
   const reel = spring(55, 14); // how far down the line is let out
   const hook = spring(26, 3.4); // underdamped, so the cursor swings under the rod tip
   hook.x = TIP.x;
+  const plumb = spring(45, 6.5); // the angle the line hangs at when the phone is tilted, in radians
 
   let row = 0;
   let rowStep = 1;
@@ -190,7 +178,7 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
   let dizzy = 0; // 1 is the worst, and it wears off to 0
   let whirl = 0; // the angle everything circles at while he is dizzy
   const drift = { x: 0, y: 0 }; // where the boat has been carried to on the lake
-  const tilt = { x: 0, y: 0 }; // how the phone is held
+  const tilt = { x: 0, y: 0, hang: 0 }; // how the phone is held
   let level = 0;
   let turns = 0; // how many times the cursor has gone round him; clockwise is positive, and it fades
   let bearing = null;
@@ -309,14 +297,21 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
 
   const drawTackle = (p, calm, dt, tip) => {
     if (calm) hook.x = tip.x;
-    else hook.step(tip.x + level * 9, dt); // it hangs straight down in the real world
+    else hook.step(tip.x, dt);
     const lag = (hook.x - tip.x) * p.swing;
-    const x = tip.x + lag;
     // The cursor rises and falls with the rod, but never far enough to leave its row
     const y = reel.x - CURSOR_MIDDLE + clamp((tip.y - TIP.y) * 0.7, -8, 8);
-    const bend = tip.x + lag * 0.3;
-    part.line.setAttribute('d', `M${tip.x} ${tip.y}Q${bend} ${(tip.y + y) / 2} ${x} ${y}`);
-    move('cursor', `translate(${x} ${y}) rotate(${clamp(-lag * 1.8, -16, 16)})`);
+    // Tilting the phone leaves the line hanging straight down in the real world, as far as the picture allows
+    const view = tackle.viewBox.baseVal;
+    const hanging = tip.x + (calm ? 0 : Math.tan(clamp(plumb.x, -1, 1)) * (y - tip.y));
+    const end = clamp(hanging, Math.min(tip.x, view.x + 14), view.x + view.width - 34);
+    const x = end + lag;
+    const bend = (tip.x + end) / 2 + lag * 0.3;
+    const slant = (Math.atan2(end - tip.x, y - tip.y) * 180) / Math.PI;
+    const path = `M${tip.x} ${tip.y}Q${bend} ${(tip.y + y) / 2} ${x} ${y}`;
+    part.line.setAttribute('d', path);
+    part.lineEdge.setAttribute('d', path);
+    move('cursor', `translate(${x} ${y}) rotate(${clamp(-lag * 1.8, -16, 16) - slant})`);
 
     // Changes a little past the edge of a row, so it can't flicker between two fonts
     const at = (y + CURSOR_MIDDLE - rows.first) / rows.gap;
@@ -541,10 +536,13 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
     whirl = dizzy > 0 ? whirl + spinWay * dt * (2.5 + 4.5 * dizzy) : 0;
     // The boat goes round the lake, and is let go as he recovers
     const k = clamp(dizzy * p.dizziness, 0, 1);
-    drift.x = ease(drift.x, 23 * (1 - Math.cos(whirl)) * k, 6, dt);
+    const slide = clamp(level, 0, 1.2) * 42; // the boat slides downhill; to the left it is already at the shore
+    drift.x = ease(drift.x, 23 * (1 - Math.cos(whirl)) * k + slide, 6, dt);
     drift.y = ease(drift.y, 3.2 * Math.sin(whirl) * k, 6, dt);
     if (dizzy > 0 && Math.min(...ripples.map((ring) => ring.age)) > 0.45) ripple(0.3 + 0.6 * dizzy);
-    level = ease(level, tilt.x * p.keepLevel, 6, dt);
+    const hang = resist(tilt.hang * p.keepLevel, 0.55, MOST_HANG);
+    level = ease(level, hang / 0.5, 6, dt); // 1 is a tilt of about 30 degrees
+    plumb.step(hang, dt);
     return k;
   };
 
@@ -643,7 +641,9 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
     sway.step(calm ? 0 : 5 * Math.sin(whirl * 0.5) * spin, dt);
     hop.step(0, dt);
     const facing = resist(yaw.x, 1.1, 1.5); // a shake can throw him further than his neck allows
-    const roll = resist(facing * 1.6 + sway.x, 3, 6);
+    // He balances the lake: when the phone tilts one way, his head tips the other
+    const balance = -11 * clamp(level, -1.2, 1.2);
+    const roll = resist(resist(facing * 1.6 + sway.x, 3, 6) + balance, 12, 15);
     rock.step(calm ? 0 : clamp(-yaw.v * 0.5, -3, 3) * p.rock, dt);
     flick.step(0, dt);
     lean = ease(lean, calm ? 0 : clamp(wanted.yaw, -1, 1), 12, dt);
@@ -656,10 +656,11 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
     move('body', `translate(0 484) scale(1 ${1 + inhale * 0.008}) translate(0 -484)`);
     chest?.setAttribute('transform', `translate(0 ${-inhale * 1.6})`);
 
-    const hx = facing * 6;
+    const hx = facing * 6 - balance * 0.5; // his jaw goes the other way, which keeps his hair and the rod in the picture
     // The neck stays put at the collar and bends, so its top is always under the jaw
     const base = facing * 2.2;
-    const bend = (hx - base) / (COLLAR_Y - JAW_Y);
+    const nape = -balance * 0.5 + (JAW_Y - NAPE_Y) * Math.tan((balance * Math.PI) / 180);
+    const bend = (facing * 6 - base) / (COLLAR_Y - JAW_Y) + nape / (COLLAR_Y - NAPE_Y);
     move('neck', `matrix(1 0 ${-bend} 1 ${base + bend * COLLAR_Y} 0)`);
     const hy = pitch.x * 4 - inhale * 1.1 + clamp(hop.x, -6, 6);
     move('head', `translate(${hx} ${hy}) rotate(${roll} 215 ${JAW_Y})`);
@@ -703,11 +704,12 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
 
     const swell = calm ? 0 : Math.sin(now * 1.1) * 0.8 * p.rock;
     const depth = calm ? 0 : clamp(heave.x, -2.2, 3.2);
-    // Water stays level however the phone is held
-    const heel = clamp(rock.x * 0.6 + swell - level * 6, -14, 14);
+    // His head does most of the levelling, so the boat only has to lean a little
+    const heel = clamp(rock.x * 0.6 + swell - level * 3, -15, 15);
     const float = `translate(0 ${depth}) rotate(${heel} 170 102.5)`;
     const hull = `${float} rotate(2) translate(0 -5)`;
-    const cast = lean * 1.2 + clamp(flick.x, -3, 3) + 5 * Math.sin(whirl * 0.8) * spin - 7 * slump; // the rod droops as he sleeps
+    const counter = clamp(level, -1.2, 1.2) * 9; // keeps the rod tip in the picture as his head tips
+    const cast = counter + lean * 1.2 + clamp(flick.x, -3, 3) + 5 * Math.sin(whirl * 0.8) * spin - 7 * slump; // the rod droops as he sleeps
     move('lake', hair);
     const carried = `translate(${drift.x.toFixed(2)} ${drift.y.toFixed(2)})`;
     move('drift', carried);
@@ -837,11 +839,11 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
       argue('locked');
       if (LOUD.includes(i)) react(1.8, 'judging', { eyeX: -0.8, eyeY: 0.3, yaw: -0.3, lid: 0.3, brow: 1 });
     },
-    setTilt: ({ x, y }) => {
+    setTilt: ({ x, y, hang = x * 0.5 }) => {
       if (reduced.matches) return;
       if (Math.hypot(x - tilt.x, y - tilt.y) > 0.012) lastTilt = now;
       if (lastTilt === now && now > wakeable) lastMove = Math.max(lastMove, now - 2);
-      Object.assign(tilt, { x, y });
+      Object.assign(tilt, { x, y, hang });
     },
     // Everything loose lags behind the phone. force is in m/s², across and down.
     shake: (force, seconds) => {

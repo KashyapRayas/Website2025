@@ -14,7 +14,15 @@ export const tiltNeedsPermission = () => isPhone() && !isReceiving && typeof Dev
 
 export const askForTilt = () => DeviceOrientationEvent.requestPermission().then((answer) => answer === 'granted').catch(() => false);
 
-// Calls onTilt with -1 to 1 across and down as the phone is tilted
+// The angle, in radians, at which a weight on a string would hang across the screen. Positive is to the right.
+const hangAngle = (right, down, intoScreen) => {
+  const angle = Math.atan2(right, Math.max(down, 0));
+  const leaned = 1 + 1.1 * Math.max(intoScreen, 0); // a phone held leaning back shows less of its tilt, so make up for it
+  const flat = Math.min(1, Math.hypot(right, down) / 0.35) ** 2; // on a table there is no down to hang towards
+  return angle * leaned * flat;
+};
+
+// Calls onTilt with -1 to 1 across and down as the phone is tilted, and the angle a weight would hang at
 export function watchPhoneTilt(onTilt) {
   if (!isPhone()) return () => {};
   let rest = null;
@@ -32,6 +40,14 @@ export function watchPhoneTilt(onTilt) {
     const x = across * Math.cos(turned) + down * Math.sin(turned);
     const y = down * Math.cos(turned) - across * Math.sin(turned);
 
+    const right = Math.cos(b) * Math.sin(g);
+    const bottom = Math.sin(b);
+    const hang = hangAngle(
+      right * Math.cos(turned) + bottom * Math.sin(turned),
+      bottom * Math.cos(turned) - right * Math.sin(turned),
+      Math.cos(b) * Math.cos(g),
+    );
+
     if (!rest) rest = { x, y };
     const follow = 1 - Math.exp(-Math.min(timeStamp - last, 100) / SETTLE_MS);
     last = timeStamp;
@@ -42,7 +58,7 @@ export function watchPhoneTilt(onTilt) {
     };
     rest = { x: settle(rest.x, x), y: settle(rest.y, y) };
 
-    onTilt({ x: (x - rest.x) / FULL_TILT, y: (y - rest.y) / FULL_TILT });
+    onTilt({ x: (x - rest.x) / FULL_TILT, y: (y - rest.y) / FULL_TILT, hang });
   };
 
   window.addEventListener('deviceorientation', onOrientation);

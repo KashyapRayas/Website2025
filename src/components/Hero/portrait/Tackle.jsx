@@ -4,6 +4,8 @@ export default function Tackle({ svgRef, className, viewBox = '0 0 375 480', cur
 
   return (
     <svg ref={svgRef} className={className} width={width} height={height} viewBox={viewBox} fill="none" aria-hidden="true">
+      {/* Dark edge, so the line still shows when it crosses his face */}
+      <path data-part="lineEdge" stroke="#006352" strokeOpacity="0.5" strokeWidth="3" />
       <path data-part="line" stroke="var(--off-white)" strokeWidth="1.5" />
       <g data-part="cursor">
         <g transform={`scale(${cursorSize}) translate(-7 -2) scale(0.8)`}>
