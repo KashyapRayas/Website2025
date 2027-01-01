@@ -555,12 +555,26 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
     return k;
   };
 
+  // The crease runs from the tip of the left brow to the corner of the eye, with the eye's shading right behind it.
+  // Their tops move exactly with the brow and their bottoms stay at the eye, so the three never come apart.
+  const socket = { lift: 0, tilt: 0, key: '' };
+  const followBrow = (d) => d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (point, px, py) => {
+    const at = { x: Number(px), y: Number(py) };
+    const k = clamp((246.5 - at.y) / 24, 0, 1);
+    if (!k) return point;
+    const moved = turnAbout(at, socket.tilt, 134, 213);
+    return `${(at.x + (moved.x - at.x) * k).toFixed(2)} ${(at.y + (moved.y + socket.lift - at.y) * k).toFixed(2)}`;
+  });
+
   const drawMouth = (open) => {
-    if (open === drawnMouth) return;
+    const key = `${socket.lift.toFixed(2)} ${socket.tilt.toFixed(2)}`;
+    if (key !== socket.key) part.leftCrease.setAttribute('d', followBrow(ART.leftCrease));
+    else if (open === drawnMouth) return;
+    socket.key = key;
     drawnMouth = open;
     lips.forEach(([name, blend]) => {
       const d = blend(open);
-      part[name].setAttribute('d', name === 'faceShade' ? dropJaw(d, open) : d);
+      part[name].setAttribute('d', name === 'faceShade' ? followBrow(dropJaw(d, open)) : d);
     });
     const face = dropJaw(ART.face, open);
     part.face.setAttribute('d', face);
@@ -721,12 +735,11 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
     const isStung = now < stungUntil;
     squint = ease(squint, isStung ? 1 : 0, isStung ? 42 : 13, dt);
     const browLift = -pose.brow * 3.5 - pose.worry * 1.5 + squint * 9;
-    const browTilt = -pose.worry * 3 + squint * 14; // squinting pulls the brows together
-    move('leftBrow', `translate(0 ${browLift}) rotate(${browTilt} 134 213)`);
+    const browTilt = -pose.worry * 3 + squint * 10; // squinting pulls the brows together
+    const leftLift = browLift - squint * 2.5; // this one sits closer to its eye
+    move('leftBrow', `translate(0 ${leftLift}) rotate(${browTilt} 134 213)`);
     move('rightBrow', `translate(0 ${browLift}) rotate(${pose.worry * 6 - squint * 16} 214 218)`);
-    // The crease hangs from the brow and ends at the eye, so it stretches between them
-    const tail = browLift + 14 * Math.sin((browTilt * Math.PI) / 180);
-    move('leftCrease', `translate(0 246.5) scale(1 ${1 - tail / 33}) translate(0 -246.5)`);
+    Object.assign(socket, { lift: leftLift, tilt: browTilt });
 
     // Less room below the iris than above it
     // Dizzy eyes roll in circles, and not quite together
@@ -739,12 +752,14 @@ export function createRig({ svg, tackle, list, chest, getParams = () => DEFAULTS
     const [rightX, rightY] = iris(spin * 0.9);
     move('leftIris', `translate(${leftX * (leftX > 0 ? 3 : 4) * p.eyeRange} ${leftY})`);
     move('rightIris', `translate(${rightX * 4.5 * p.eyeRange} ${rightY})`);
+    const isShut = squint > 0.6;
+    ['leftIris', 'rightIris'].forEach((name) => part[name].setAttribute('opacity', isShut ? 0 : 1));
     // Moods only lower the upper lids; a blink moves both
     const blink = blinkAmount(p);
     const upper = Math.max(blink, pose.lid);
     lids.forEach(([el, blend, isBottom, eye, squeezed]) => {
       const lid = blend(isBottom ? blink : upper);
-      const tight = squint * (eye === stungEye ? 1 : 0.85);
+      const tight = squint * (eye === stungEye ? 1 : 0.95);
       el.setAttribute('d', tight < 0.01 ? lid : gsap.utils.interpolate(lid, squeezed, tight));
     });
 
