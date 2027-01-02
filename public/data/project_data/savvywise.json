@@ -98,7 +98,22 @@
             "type": "bigtext",
             "text1": "THE SYSTEM",
             "text2": "One source of truth",
-            "text3": "As the product grew, Figma and the frontend needed to agree on one set of tokens and components. I set one rule: wherever the two disagree, the frontend wins. Yellow stayed as the primary accent, with separate colors for each type of research source, and icon strokes scale down below 16px because they looked too heavy. I also put together a component index for the design team, showing only the states and edge cases that really exist in the app."
+            "text3": "As the product grew, Figma and the frontend needed to agree on one set of tokens and components. I set one rule: wherever the two disagree, the frontend wins. Yellow stayed as the primary accent, with separate colors for each type of research source, and icon strokes scale down below 16px because they looked too heavy. I also put together a component index for the design team, showing only the states and edge cases that really exist in the app. The same system runs through Folio, a set of brand tools where the team can make their own on‑brand decks, posts and emails without waiting on design."
+        },
+        {
+            "type": "img",
+            "caption": "The component index, with every variant rendered live from the frontend",
+            "url": "/project_imgs/sw_16.webp"
+        },
+        {
+            "type": "img",
+            "caption": "Brand colors, each with its contrast checked",
+            "url": "/project_imgs/sw_17.webp"
+        },
+        {
+            "type": "img",
+            "caption": "Folio, where the layout is set and the team fills in the words",
+            "url": "/project_imgs/sw_18.webp"
         },
         {
             "type": "bigtext",
