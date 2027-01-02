@@ -21,6 +21,16 @@
         ]
         },
         {
+        "name": "XIAOMI 18 PRO",
+        "description": "A launch microsite for the phone with a second screen on the back",
+        "img": "/project_imgs/xi_1.webp",
+        "tags": [
+            "Microsite",
+            "3D Interaction",
+            "Campaign"
+        ]
+        },
+        {
         "name": "MOVIE COLAB",
         "description": "Studio-grade film production management for creators at any budget",
         "img": "/project_imgs/mc_1.webp",

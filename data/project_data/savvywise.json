@@ -28,7 +28,7 @@
             "text1": "THE JOURNEY",
             "text2": "Where do I begin",
             "text3":
-            "Just a few months in, we’ve already shipped a wide range of features. I’ve loved shaping the product’s design aesthetic and crafting thoughtful flows that help accountants automate everyday work. Below are a few shipped examples. One early issue we tackled surfaced two months post‑launch, when users reported inaccurate tax responses. We traced it back to the UI: model selection was buried in a dropdown, making it easy to stay on “General Tasks” instead of switching to “Tax Research.” The solution was clearer separation and visibility, helping users confidently choose the right tool for the job."
+            "Over a year in, we’ve shipped a wide range of features. I’ve loved shaping the product’s design aesthetic and crafting thoughtful flows that help accountants automate everyday work. Below are a few shipped examples. One early issue we tackled surfaced two months post‑launch, when users reported inaccurate tax responses. We traced it back to the UI: model selection was buried in a dropdown, making it easy to stay on “General Tasks” instead of switching to “Tax Research.” The solution was clearer separation and visibility, helping users confidently choose the right tool for the job."
         },
         {
             "type": "img",
@@ -56,6 +56,64 @@
             "type": "img",
             "caption": "The same banner transfers into documents linked with the research",
             "url": "/project_imgs/sw_6.webp"
+        },
+        {
+            "type": "bigtext",
+            "text1": "THE CLIENTS",
+            "text2": "Filed under the right name",
+            "text3": "Research needed to be saved against client codes so a firm could find it again. Users can now tag a chat response to a client, and each client has their own view in the Vault with everything saved against them. Around that we shipped document previews, access management for who can see a piece of research, and a trash to restore anything deleted by mistake."
+        },
+        {
+            "type": "img",
+            "caption": "Tagging a chat to a client, by name or client code",
+            "url": "/project_imgs/sw_11.webp"
+        },
+        {
+            "type": "img",
+            "caption": "Everything tagged to a client, in one place",
+            "url": "/project_imgs/sw_12.webp"
+        },
+        {
+            "type": "bigtext",
+            "text1": "THE TRIAL",
+            "text2": "Making the trial count",
+            "text3": "Trial users were missing locked features, had no sense of urgency, and could lose the onboarding checklist altogether. I designed a trial countdown with onboarding that stays put, and panels that explain a locked feature instead of leaving it a dead end. Sign‑up was redesigned too, with support for franchises."
+        },
+        {
+            "type": "img",
+            "caption": "The trial countdown sits above an onboarding checklist that stays put",
+            "url": "/project_imgs/sw_13.webp"
+        },
+        {
+            "type": "img",
+            "caption": "Locked features explain what they do before asking for an upgrade",
+            "url": "/project_imgs/sw_14.webp"
+        },
+        {
+            "type": "img",
+            "caption": "The redesigned sign-up",
+            "url": "/project_imgs/sw_15.webp"
+        },
+        {
+            "type": "bigtext",
+            "text1": "THE SYSTEM",
+            "text2": "One source of truth",
+            "text3": "As the product grew, Figma and the frontend needed to agree on one set of tokens and components. I set one rule: wherever the two disagree, the frontend wins. Yellow stayed as the primary accent, with separate colors for each type of research source, and icon strokes scale down below 16px because they looked too heavy. I also put together a component index for the design team, showing only the states and edge cases that really exist in the app. The same system runs through Folio, a set of brand tools where the team can make their own on‑brand decks, posts and emails without waiting on design."
+        },
+        {
+            "type": "img",
+            "caption": "The component index, with every variant rendered live from the frontend",
+            "url": "/project_imgs/sw_16.webp"
+        },
+        {
+            "type": "img",
+            "caption": "Brand colors, each with its contrast checked",
+            "url": "/project_imgs/sw_17.webp"
+        },
+        {
+            "type": "img",
+            "caption": "Folio, where the layout is set and the team fills in the words",
+            "url": "/project_imgs/sw_18.webp"
         },
         {
             "type": "bigtext",
@@ -89,7 +147,7 @@
             "text1": "REFLECTIONS",
             "text2": "Balancing the books on what I learned",
             "text3":
-            "This project came together with a team focused on shipping high‑quality features while staying deeply connected to end users. That alignment made adoption in a complex space like tax feel achievable. Looking ahead, color‑contrast accessibility is a key area we’re continuing to improve."
+            "This project came together with a team focused on shipping high‑quality features while staying deeply connected to end users. That alignment made adoption in a complex space like tax feel achievable. Color contrast was a gap early on, so the newer color system is scoped to WCAG 2.2 AA, and it’s an area we’re continuing to improve."
         }
     ],
     "details": {

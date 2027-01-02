@@ -1,0 +1,75 @@
+{
+    "content": [
+        {
+            "type": "img",
+            "caption": "",
+            "url": "/project_imgs/xi_1.webp"
+        },
+        {
+            "type": "bigtext",
+            "text1": "OVERVIEW",
+            "text2": "A launch microsite for the screen on the back",
+            "text3": "The Xiaomi 18 Pro has a second screen on the back, sitting right beside the cameras. At Viga we made a dedicated microsite for Xiaomi India to show what it can do ahead of the launch there. I led the design direction and built the site with AI coding tools, from the 3D phone that carries the scroll to the things visitors can make and share at the end of it."
+        },
+        {
+            "type": "bigtext",
+            "text1": "THE HERO",
+            "text2": "Let the phone do the talking",
+            "text3": "I pushed for a more cinematic opening, with the phone as the main character and the text grouped around it in a clear order. We checked the 3D model against official imagery, down to the lenses, the bevel and how the sides curve into the back."
+        },
+        {
+            "type": "img",
+            "caption": "Each section swaps what's on the Back Display, and the line beside it",
+            "url": "/project_imgs/xi_2.webp"
+        },
+        {
+            "type": "bigtext",
+            "text1": "THE SCROLL",
+            "text2": "One idea at a time",
+            "text3": "The page is one long story, so each feature gets its own moment. Sections snap into place so nobody ends up stuck halfway through a transition. I also had a rule for the background: everything in it needs a purpose. The glowing outlines behind the phone echo the shape of the Back Display itself, and pick up the color of whatever is on screen."
+        },
+        {
+            "type": "img",
+            "caption": "The outlines behind the phone follow the shape of the Back Display",
+            "url": "/project_imgs/xi_3.webp"
+        },
+        {
+            "type": "img",
+            "caption": "On mobile, the phone sits up top and the copy stays clear of it",
+            "url": "/project_imgs/xi_4.webp"
+        },
+        {
+            "type": "bigtext",
+            "text1": "THE SHARING",
+            "text2": "Give people something to post",
+            "text3": "A product page is easy to scroll past, so we wanted to give visitors a reason to make something and share it. I grounded the ideas in user psychology and how social trends spread, and dropped the early ones that weren't strong enough to create any buzz. Two made it through. A short quiz finds the pet that lives on your Back Display and puts it in a Reel with your name, and Back Dash is a maze game you play on the back of the phone."
+        },
+        {
+            "type": "img",
+            "caption": "Five questions to find your pet, then it stars in your Reel",
+            "url": "/project_imgs/xi_5.webp"
+        },
+        {
+            "type": "img",
+            "caption": "Back Dash, a maze game played on the Back Display",
+            "url": "/project_imgs/xi_6.webp"
+        },
+        {
+            "type": "bigtext",
+            "text1": "REFLECTIONS",
+            "text2": "Back for more",
+            "text3": "Working this closely with AI tools meant ideas could be tried in the browser almost as soon as we had them. That made taste the harder part, deciding what was worth keeping, and cutting anything that was only there to look good."
+        }
+    ],
+    "details": {
+        "timeline": "Nov - Dec '26",
+        "company": "VigaET",
+        "tags": [
+            "Microsite",
+            "3D Interaction",
+            "Campaign"
+        ],
+        "projectTitle": "XIAOMI 18 PRO",
+        "projectLink": "https://18probackdisplay.com"
+    }
+}
